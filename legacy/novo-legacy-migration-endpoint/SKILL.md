@@ -4,7 +4,7 @@ description: "Migrates a single legacy endpoint to Go using the context from nov
 license: MIT
 metadata:
   author: galopez-shark
-  version: "4.32.0"
+  version: "4.33.0"
   domain: migration
   triggers: migration-endpoint, migrate, novo-migrate, migrar endpoint, migrate endpoint, migrate list, migrate status, migrate roadmap, migrate scan, migrate scan-all, scan-all, audit, migrate migrate-ticket-plan, mtp, migrate migrate-doc-plan, mdp, migrate devplan, plan-dev, plandoc, docx plan de desarrollo
   role: specialist
@@ -490,11 +490,11 @@ Q4: Target module in Go?
 
 #### 3. Verify go-bricks version
 
-```bash
-grep 'go-bricks' go.mod
-```
-
-If behind latest → create update branch FIRST, then come back.
+Run **Step 0 — go-bricks currency gate** from
+`~/.claude/skills/novo-go-construction-rules/references/phase-planning.md` (main's version vs the latest
+release). Behind → the upgrade is **Phase 0 of the roadmap** (own branch from `main`) and every phase
+goes on top of it; the only exception is an explicit, recorded decision by the user. Never build on an
+outdated go-bricks.
 
 #### 4. Check go-bricks for reusable types (MANDATORY)
 

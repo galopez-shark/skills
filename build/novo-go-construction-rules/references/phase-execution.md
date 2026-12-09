@@ -154,7 +154,9 @@ serial mode to stacked — finish the current phase, then propose it for the rem
    - serial → `git checkout main && git pull` — the branch starts from `main`
    - stacked → stay on the previous phase's branch; `gh stack sync` first if trunk moved or the
      lower PR took review changes
-4. Verify go-bricks version — if outdated, update branch FIRST
+4. Re-check go-bricks currency (same commands as Step 0 of `phase-planning.md`). Behind and the
+   upgrade is not already Phase 0 below this branch → **stop**: add the upgrade phase first; do not
+   build on the old version. A release published after the stack started is only reported (Step 0, item 5)
 5. **Create the branch** (do create it, don't skip) — same NKH1 name in both modes:
    - serial → `git checkout -b {branch_prefix}{ticket}-{phase}` from `main`
    - stacked → `gh stack add {branch_prefix}{ticket}-{phase}` on top of the previous phase
@@ -173,7 +175,7 @@ Before writing the first line of code in any phase, validate ALL applicable item
 ├──────────────────────────────────────────────────────────────────┤
 │ CHECK                          │ STATUS │ NOTES                 │
 │────────────────────────────────│────────│───────────────────────│
-│ go-bricks version up to date   │ ✅/❌  │ v{current} vs v{latest}│
+│ go-bricks version up to date   │ ✅/❌  │ main v{x} vs latest v{y}│
 │                                │        │                       │
 │ — REPOSITORY PHASE —           │        │                       │
 │ database.Interface used        │ ✅/N/A │ never inject raw DB   │
