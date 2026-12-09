@@ -4,7 +4,7 @@ description: "Builds something NEW in a Go service on go-bricks from a Jira tick
 license: MIT
 metadata:
   author: galopez-shark
-  version: "1.1.0"
+  version: "1.2.0"
   domain: engineering
   triggers: build, novo-go-build, /build, new feature, nuevo requerimiento, construir, build ticket, build doc, build status
   role: specialist
@@ -143,7 +143,10 @@ optional and "the task looks small" is not a reason to skip a question.
 
 ### STEP 1 — Understand the target (read-only)
 
-- Confirm Go and `go-bricks` in `go.mod`; note the go-bricks version.
+- Confirm Go and `go-bricks` in `go.mod`. Run **Step 0 — go-bricks currency gate** from
+  `~/.claude/skills/novo-go-construction-rules/references/phase-planning.md`: main's version vs the latest
+  release. Behind → the upgrade is **Phase 0** of the plan and the feature stack goes on top of it (an
+  exception needs the user's explicit, recorded decision).
 - Read the repo's own conventions: `CLAUDE.md`/`AGENTS.md`, `internal/modules/*`, the response-code
   table, config structs, how an existing endpoint of the same kind is wired. **Find one similar
   endpoint and use it as the template**; new code follows it unless the ticket says otherwise.
@@ -263,6 +266,7 @@ not approving anything that gets published or committed — those need the exact
 | Unclear items asked, none left `pendiente` | the questions asked and the answers; items outside the ticket |
 | Gate approved by the user | the explicit "aprobado" and its date |
 | Repo conventions read, similar endpoint chosen | the endpoint used as template |
+| go-bricks currency gate | `main vX · latest vY`; the Phase 0 upgrade, or the user's recorded exception |
 | Gaps asked in rounds, `S-NN` recorded | the decisions list the user confirmed |
 | Design, DDL (if any) and roadmap approved as exact text | the user's approval |
 | Construction rules read per phase | the files read from `novo-go-construction-rules` |

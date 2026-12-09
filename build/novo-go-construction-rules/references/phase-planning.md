@@ -3,6 +3,44 @@
 > Shared construction rules, loaded on demand by `novo-legacy-migration-endpoint` and `novo-go-build`.
 > Binding exactly as if they were inline. Where the text says Java, parity or `EST-NN`, see "Reading these rules" in `SKILL.md`.
 
+### Step 0 — go-bricks currency gate (MANDATORY, before the roadmap)
+
+Applies to **anything new**: a migrated endpoint, a `/build` feature, a new module. New development
+never starts on an outdated go-bricks. Run it before proposing phases and print the result in the
+roadmap's first line.
+
+```bash
+# What main uses today
+git fetch origin main -q && git show origin/main:go.mod | grep 'gaborage/go-bricks'
+# Latest stable release (pre-releases excluded)
+GOPROXY=https://proxy.golang.org go list -m -versions github.com/gaborage/go-bricks 2>/dev/null \
+  | tr ' ' '\n' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
+```
+
+Print `go-bricks: main vX · latest vY`, then:
+
+1. **Equal** → `✅ al día`, continue to the roadmap.
+2. **Latest cannot be read** (offline, proxy error) → `⚠️ NO VERIFICADO`. Stop and say so; never assume
+   the project is current.
+3. **Behind → the upgrade is Phase 0 of the roadmap. It is mandatory and it comes first:**
+   - Its own branch **from `main`**, `feature/{TICKET}-upgrade-go-bricks`, and a PR titled
+     `refactor: upgrade go-bricks to vY` (title types are only feat/fix/hotfix/docs/test/refactor).
+   - Content: the `go.mod`/`go.sum` bump, the adaptation of call sites to breaking changes (read the
+     release notes between the two versions first and list them in the PR), the version bump, tests green.
+     Nothing else: no feature code rides along.
+   - It obeys the same caps as any phase (≤400 new lines, ≤10 files). If the breaking changes do not fit,
+     split the upgrade into its own phases or its own ticket and say so in the roadmap; the feature work
+     still waits behind it.
+   - **Every feature phase goes on top of the upgrade, never straight from `main`**: stacked → phase 1 is
+     `gh stack add` over the upgrade branch; serial → the upgrade merges to `main` first, then phase 1
+     branches from the updated `main`. No new development lands on the old version.
+4. **No silent exception.** The only way to build on a version behind latest is an explicit decision by
+   the user (for example a hotfix, or a latest release whose breaking changes need their own ticket).
+   Record it as a risk in the plan and in every PR description: `go-bricks vX behind latest vY — accepted
+   by {user}: {reason}`. The assistant never decides it, and never proposes it as the default.
+5. **A newer release appears mid-stack**: do not rebase the open stack. Finish it, and make the upgrade
+   Phase 0 of the next piece of work. The Phase START re-check (see `phase-execution.md`) only reports it.
+
 ### Phase limits (HARD RULES — ENFORCED AT ALL TIMES)
 
 - Max **400 new lines** and **10 files** per phase (implementation + tests combined) —
