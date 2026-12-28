@@ -134,7 +134,7 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
   git mv internal/modules/<mod>/<capa>/<origen>.go internal/modules/<mod>/<capa>/<destino>.go
   ```
 - [ ] **`path/to/file.go:60`** — `[mutation]` `{func}` modifica `{campo}` del puntero `{param}` que recibe y {N} llamadores lo siguen usando (check 26). Devolver una copia/valor nuevo, o renombrar a `{applyX}` para que el nombre diga que muta. *(nit)*
-- [ ] **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto})
+- [ ] **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto}) *(nit)*
 
 ---
 

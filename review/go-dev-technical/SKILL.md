@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.38.0"
+  version: "2.39.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -3346,7 +3346,7 @@ folklore, same standard as the References section.
 
 ---
 
-## go-bricks discovery (Phase 4 — SHOULD-FIX)
+## go-bricks discovery (Phase 4 — NIT)
 
 Phase 2 (checks 1-10) catches anti-patterns. Phase 4 actively explores what
 go-bricks offers that the PR could leverage. The goal is to maximize the
@@ -3422,10 +3422,12 @@ Use tag `[go-bricks-oportunidad]` (ES) / `[go-bricks-opportunity]` (EN):
 > vía `MaxRetries`. Usar la configuración nativa simplifica el código y garantiza
 > backoff exponencial.
 
-These are **SHOULD-FIX**, not blockers — the code works, but it's not using
-the framework's full potential. Exception: if the custom implementation has a
-bug that go-bricks' version doesn't (e.g. missing backoff, no jitter), elevate
-to **BLOCKER** because the fix is "use go-bricks".
+These are **NIT** (💡 Nits, delivered as comments) — the code works, it just doesn't use what go-bricks
+already provides instead of reinventing it. They never change the result. Every finding needs evidence: the
+exported go-bricks function/type that already does it, in the project's version (`file:line` of the custom
+code + the go-bricks symbol). Exception: if the custom implementation has a bug that go-bricks' version
+doesn't (e.g. missing backoff, no jitter), raise it to **SHOULD-FIX** — the fix is "use go-bricks". Reinvented
+framework *types* stay check 1 (BLOCKER).
 
 ### go-bricks version check (MANDATORY at start)
 
