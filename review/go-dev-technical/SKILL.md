@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.33.0"
+  version: "2.34.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -82,7 +82,7 @@ cannot need it.
 5. **Legacy parity beats aesthetics — in Migration mode only.** A name or a code that replicates the Java contract is documented, not reported. In Build and Standard mode there is no parity exemption.
 
 6. **No silent skips.** Every subcommand ends by printing its checklist of mandatory steps with
-   the evidence of each (review: Fast-path rows 1-10 and checks 1-25 as run/N-A-with-reason;
+   the evidence of each (review: Fast-path rows 1-10 and checks 1-26 as run/N-A-with-reason;
    scan: its phases; pr-fix: the table in `references/pr-fix-workflow.md`; queue: the table in `references/queue-workflow.md`). For review and scan,
    the rows **report file overwritten**, **`code` launched** (command and its result) and
    **open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 7-9 print `⏭ OMITIDO (nivel quick)`. A step without
@@ -553,7 +553,8 @@ Not about blocking — about leveraging the framework's full potential.
 | 21 / 21a-21d | Go idiom safety net (Uber Go Style Guide) + modern stdlib, version-gated | 3b | BLOCKER / SHOULD-FIX / NIT |
 | 22 | Best-practice standards: skills loaded per diff + params ≤7, complexity ≤15, comment rules | 1b | SHOULD-FIX / NIT |
 | 24 | Every created/changed unit has a use-case test (`0.0%` functions in changed files) | 3 | SHOULD-FIX / BLOCKER on money path |
-| 25 | **Business errors leaked into generic errors** — a recognizable business condition answered with a catch-all error | 3 | NIT (SHOULD-FIX when the spec names the code or it is on the money path) |
+| 25 | **Business errors leaked into generic errors** — a business condition answered with a catch-all error, or a branch decided by the error text | 3 | NIT (SHOULD-FIX when the spec names the code or it is on the money path) |
+| 26 | **A callee mutates a pointer argument it does not own** — a side effect invisible at the call site | 3 | NIT |
 | 23 | **Spec axis**: does the PR deliver what the ticket / DoD / acceptance criteria asked for (`EST-NN` and Java parity only in Migration mode)? | 5 | BLOCKER / SHOULD-FIX |
 
 ---
@@ -2450,6 +2451,8 @@ code returned by an external service.
 grep -nE 'errors\.New\("[^"]*(error|failed|fail)[^"]*"\)|fmt\.Errorf\("[^%"]*"\)' <changed-files> --include='*.go' | grep -v _test.go
 grep -nE 'default:|else \{' <changed-files> --include='*.go' | grep -v _test.go   # inspect the ones that map to the generic rc
 grep -nE 'sql\.ErrNoRows|ErrNotFound|ErrInvalid' <changed-files> --include='*.go' | grep -v _test.go
+# Decisions taken on the error TEXT (magic strings)
+grep -nE 'err\.Error\(\) *(==|!=)|switch +err\.Error\(\)|strings\.(Contains|HasPrefix|HasSuffix|EqualFold)\(err\.Error\(\)' <changed-files> --include='*.go' | grep -v _test.go
 ```
 
 Flag (NIT) when a changed error path does any of these **and** the condition is distinguishable:
@@ -2463,6 +2466,12 @@ Flag (NIT) when a changed error path does any of these **and** the condition is 
   by mapping it to the generic path, while the test only asserts "an error is returned".
 - **Validation collapsed**: several input rules return the same error, so the response cannot say which
   one failed.
+- **Decision by error text (magic string)**: `err.Error() == "…"`, `strings.Contains(err.Error(), …)` or
+  `switch err.Error()` chooses the branch or the response. Rewording the message silently breaks the
+  branch, and it breaks callers in other packages that copied the string. The error needs an identity
+  (a sentinel or a typed error) and the branch needs `errors.Is`/`errors.As`. Text from an **external**
+  service the code cannot change is the exception: say so, and isolate the comparison in the adapter that
+  owns that service so no other layer sees the string.
 
 Do **not** flag:
 - **Technical failures** (DB down, timeout, nil dependency, panic recovery): generic is correct there; the
@@ -2476,7 +2485,10 @@ Do **not** flag:
 `file:line` — the business condition detected — what it answers today — **sites** that fold into the same
 generic answer (N) — the proposed sentinel (`ErrCardBlocked`), its rc and message in the existing rc-keyed
 table (the response funnel; never a parallel constant list), the `errors.Is` branch and where it goes, and the
-test that pins it (named after `CA-NN` / `EST-NN` when one exists). Never propose exposing `err.Error()`, SQL
+test that pins it (named after `CA-NN` / `EST-NN` when one exists). **When the message must carry dynamic
+data** (an id, an amount), propose wrapping the sentinel with `%w` —
+`fmt.Errorf("%w: id %s", ErrItemNotFound, id)` — so `errors.Is(err, ErrItemNotFound)` keeps working and
+the detail stays in the log, not a hand-written error type or a new magic string. Never propose exposing `err.Error()`, SQL
 or stack to the client: the business message is a fixed, safe string.
 
 **Severity.** NIT by default — "the generic answer is accepted today, but it can be handled better".
@@ -2484,6 +2496,26 @@ Escalate to **SHOULD-FIX** only when (a) the spec of check 23 (ticket criteria, 
 the specific code/message, report it once under `## Spec`; or (b) the path decides money, reversal, balance or
 authorization. A re-review (18c) does not mark such a comment ✅ Atendido if the fix only moved the error
 into the generic path: it is 🟡 Parcial.
+
+### 26. A callee mutates a pointer argument it does not own (NIT)
+
+A function that receives `*T` and quietly changes its fields hands the caller a side effect nobody sees at
+the call site: the caller's value changes, and so does every other holder of that pointer.
+
+**Evidence:** in each changed function with a pointer parameter (not the receiver), look for assignments to
+that parameter's fields or elements (`p.Name = …`, `p.Items = append(p.Items, …)`, `*p = …`) and check whether
+the caller keeps using the value afterwards.
+
+Flag (NIT) when the mutation is **not the declared purpose** of the function. Do **not** flag:
+- the method's own **receiver** changing itself;
+- functions whose job is to fill or apply: `Scan`, `Decode`, `Unmarshal`, `Bind`, `Fill`, `Populate`,
+  `Apply*`, `Set*`, `Init`, builders, and the go-bricks entity-mapping helpers;
+- a pointer the function itself created in the same body.
+
+**Every finding carries a count and a proposal** (no count, no finding): `file:line` — the field(s) written —
+the callers that keep using the value (N) — and one of: return a new value or a copy; rename it so the name
+says it mutates (`applyDefaults`, `fillAudit`); or document the mutation in the function comment. Never
+SHOULD-FIX on its own; it becomes a finding for check 19 only if the same mutation is repeated at N sites.
 
 ### 24. Every created or changed unit has a use-case test (SHOULD-FIX; BLOCKER on the money path)
 
@@ -3506,7 +3538,7 @@ directly, never repeating the comment verbatim. Outdated threads (`isOutdated`) 
 against the moved line, not skipped.
 
 Also run the whole review over the **new commits only** — a fix is new code and gets the
-same checks 1-25. Report a row `Seguimiento de comentarios previos` in the validation table:
+same checks 1-26. Report a row `Seguimiento de comentarios previos` in the validation table:
 `N previos · X atendidos · Y parciales · Z sin atender · W justificados · R regresiones`.
 
 ### Verdict system (ternary)
@@ -3631,6 +3663,7 @@ pushes back on a naming or concurrency finding:
 - John Ousterhout, *A Philosophy of Software Design* — deep vs. shallow modules, information leakage, temporal decomposition, pass-through methods/parameters, cognitive load (check 19). The canonical deep module is the Unix file API: 4 calls over a kernel
 - Andy Hunt & Dave Thomas, *The Pragmatic Programmer* (1999) — "every piece of knowledge must have a single, unambiguous, authoritative representation within a system" (check 20)
 - Sandi Metz, ["The Wrong Abstraction"](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) — "duplication is far cheaper than the wrong abstraction" (check 20e, the guard that keeps check 20 from over-firing)
+- [Clean Go Code (Pungyeon/clean-go-article)](https://github.com/Pungyeon/clean-go-article) — magic-string error comparison and defined errors (check 25), pointer mutability (check 26)
 - [Uber Go Style Guide](https://github.com/uber-go/guide/blob/master/style.md) — guidelines (correctness/safety), performance, style, patterns (check 21)
 - [JetBrains/go-modern-guidelines](https://github.com/JetBrains/go-modern-guidelines) — 54 version-tagged modern-Go idioms in `internal/guidelines/guidelines.json`, each with `since_version`, `impact`, and a before/after example (check 21d). **Consulted, not copied**: the ~25 flagged `modernizer: true` are exactly what `go fix` rewrites and stay owned by Phase 0; only the ~29 no analyzer catches are written into 21d. Their CLI resolves the applicable version from `go.mod` and returns only the relevant rules — the practice 21d adopts as its first step. Re-read it when Go ships a release; it is maintained
 - Robert C. Martin — SOLID. Used in this skill only as **vocabulary mapping** (check 20f), never as a checklist of its own: SRP ≈ 19a/19c, ISP ≈ 19b, DIP ≈ 19b. OCP and LSP rarely produce real findings in idiomatic Go — do not invent them

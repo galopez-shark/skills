@@ -126,6 +126,7 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
   ```bash
   git mv internal/modules/<mod>/<capa>/<origen>.go internal/modules/<mod>/<capa>/<destino>.go
   ```
+- [ ] **`path/to/file.go:60`** — `[mutation]` `{func}` modifica `{campo}` del puntero `{param}` que recibe y {N} llamadores lo siguen usando (check 26). Devolver una copia/valor nuevo, o renombrar a `{applyX}` para que el nombre diga que muta. *(nit)*
 - [ ] **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto})
 
 ---
@@ -153,6 +154,8 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 ---
 
 ### 🧩 Fugas de errores de negocio (check 25 — NIT)
+
+> Incluye las decisiones tomadas por el **texto** del error (`err.Error() == "…"`): la propuesta es un sentinel + `errors.Is`, y `fmt.Errorf("%w: …", ErrX)` si el mensaje lleva datos dinámicos.
 
 > Ninguna / o tabla (una fila por condición, con conteo de sitios):
 
