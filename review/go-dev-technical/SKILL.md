@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.32.0"
+  version: "2.33.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -117,9 +117,9 @@ Rules:
   lowers the level (see the anti-rationalization table).
 - A skipped row is printed `⏭ OMITIDO (nivel quick)` in the checklist — an explicit skip, not
   `❌ NO EJECUTADO`.
-- **`quick` never approves.** It cannot cover design, naming, spec or business errors, so its verdict is
-  at most `✅ Sin bloqueadores en revisión rápida` and the `Acción en GitHub` is `COMMENT` or
-  `REQUEST_CHANGES`, never `APPROVE`. The report says which checks were not run.
+- **`quick` never approves.** It cannot cover design, naming, spec or business errors, so its result is
+  💬 Comentar at best (`COMMENT`, with "sin bloqueadores en revisión rápida") or ⛔ Pedir cambios
+  (`REQUEST_CHANGES`) when it finds a blocker, never `APPROVE`. The report says which checks were not run.
 - The first line of the report states the level next to the mode.
 
 ---
@@ -138,7 +138,7 @@ Reviews a GitHub pull request for go-bricks compliance, security, and code quali
 - **Default language is Spanish (`ES`)** — if no `LANG` is provided, the entire
   report (headings, descriptions, fix suggestions, verdict) MUST be written in Spanish.
 - When `LANG=EN` is passed, write the report in English.
-- Section titles in the markdown template (## Bloqueadores, ## Debe corregirse, etc.)
+- Section titles in the markdown template (### Resultado, ### ⛔ Bloquea el merge, ### 🔧 Pide cambios, ### 💡 Nits, etc.)
   and the go-bricks gate table header labels MUST also be translated to the target language.
 - Code snippets, Go identifiers, and file paths are always in English (they are code).
 - `quick` or `full` (optional, default **`full`**) sets the depth; see **Review level** below.
@@ -711,21 +711,29 @@ counts (say it is outdated: the line moved, but nobody closed or answered it).
     clear it; only a new APPROVE or a dismissal does), so a stale state with the work done is
     expected. Run check **18c** on every item of that review against the PR head and decide:
     - Every item ✅ Atendido / 🔁 Justificado, no new blocker, no open threads, no conflicts →
-      **verdict ✅ Aprobado**, and the report's last line is
-      `Acción en GitHub: enviar esta revisión como APPROVE — es lo que cierra el CHANGES_REQUESTED anterior.`
-    - Any item 🟡 / ❌ / ⚠️ / 🆕 → the verdict stays ❌ with those items as findings at their
-      original severity; the action line says `REQUEST_CHANGES`.
-    - Never leave the verdict ❌ "por proceso" when 18c says everything was addressed.
+      **result ✅ Aprobar**, and the `Acción en GitHub` line (at the top) says
+      `APPROVE — es lo que cierra el CHANGES_REQUESTED anterior.`
+    - Any item 🟡 / ❌ / ⚠️ / 🆕 → the result stays ⛔ Pedir cambios with those items as findings at their
+      original severity; the action is `REQUEST_CHANGES`.
+    - Never leave the result ⛔ "por proceso" when 18c says everything was addressed.
 - Zero unresolved threads and no conflicts → one line `✅ Sin conflictos ni hilos abiertos`.
 - `gh` cannot read threads → ⚠️ `NO VERIFICADO`, **never ✅**; the report says so at the top.
 
-**Which GitHub review event to recommend** (end of every report, one line): `REQUEST_CHANGES` only
-when there is a real blocker or an unaddressed SHOULD-FIX; `COMMENT` when only NITs remain (a NIT-only
-review sent as `REQUEST_CHANGES` blocks the merge for no reason and leaves the next re-review stuck);
-`APPROVE` when nothing is open. The skill recommends it; the user submits.
+**Result — one table, always the same** (printed at the TOP of the report, with the recommended GitHub
+event; the skill recommends it, the user submits):
+
+| Findings | Result | Event |
+|---|---|---|
+| ≥1 BLOCKER (conflicts, unresolved threads and someone else's `CHANGES_REQUESTED` included) | ⛔ Pedir cambios | `REQUEST_CHANGES` |
+| 0 BLOCKER, ≥1 SHOULD-FIX not addressed | ⛔ Pedir cambios | `REQUEST_CHANGES` |
+| 0 BLOCKER, 0 SHOULD-FIX, something `NO VERIFICADO` or `quick` level | 💬 Comentar | `COMMENT` |
+| 0 BLOCKER, 0 SHOULD-FIX (with or without NITs) | ✅ Aprobar | `APPROVE` |
+
+NITs never change the result: a PR with only NITs is approved, so a NIT-only review is never sent as
+`REQUEST_CHANGES` (that would block the merge for no reason and leave the next re-review stuck).
 
 This blocker does not replace the code findings: still run the rest of the review and report
-them below the block. The verdict line cannot be "listo para mergear" while this block is present.
+them below the block. The result cannot be ✅ Aprobar while this block is present.
 
 ### Step 0.5d — Repo principles (read before judging)
 
@@ -2097,14 +2105,14 @@ Rules for the table:
 **Ruteo de los hallazgos de nombres (IMPORTANTE)**: cuando la tabla tenga
 **al menos una fila real** de renombrado (algo distinto de la fila "todas las
 convenciones seguidas ✅"), esos hallazgos deben aparecer **también en la sección
-`Debe corregirse`** como un ítem de **sugerencia** — no quedarse enterrados en el
+`💡 Nits`** como un ítem de **sugerencia** — no quedarse enterrados en el
 `<details>`. La redacción es de recomendación, no de bloqueo: *"seguir una
 nomenclatura más clara y diciente"*, con la propuesta concreta. El `<details>` con
 la tabla completa se mantiene como el registro del barrido (incluye la verificación
-y los renombres masivos diferidos); la sección `Debe corregirse` lleva el resumen
+y los renombres masivos diferidos); la sección `💡 Nits` lleva el resumen
 accionable para que el autor lo vea sin expandir nada.
 
-Formato del ítem en `Debe corregirse` — cada hallazgo lleva su **propuesta como
+Formato del ítem en `💡 Nits` — cada hallazgo lleva su **propuesta como
 bloque `suggestion` de GitHub**, para que al pegarlo como comentario inline salga el
 botón *"Apply suggestion"* y el autor lo aplique con un click:
 
@@ -2132,7 +2140,7 @@ Reglas del bloque `suggestion`:
 
 Los nombres cuyo impacto **excede el estilo** — un nombre que **miente** sobre lo que
 el valor contiene, o una inconsistencia de léxico que se va a propagar a los próximos
-PRs — van igual en `Debe corregirse` pero con el fraseo reforzado (no como mera
+PRs — van en `🔧 Pide cambios` (no en Nits), con el fraseo reforzado (no como mera
 sugerencia estética), con el mismo formato de propuesta:
 
 > `[naming]` `external/processingcore.go:41` — el campo `HoldResponseCode` recibe el
@@ -2146,8 +2154,8 @@ everything passes (with a "todas las convenciones seguidas ✅" row). When it
 passes, list in one line what you actually checked — receivers, `ctx` first,
 `error` last, acronyms, stuttering, aliases — so the author knows it wasn't skipped.
 When it does NOT pass, the `<details>` table still carries every row, **and** each
-real finding is surfaced up in `Debe corregirse` / `Should fix` as a `[naming]`
-suggestion per the routing rule above.
+real finding is surfaced up in `💡 Nits` as a `[naming]` suggestion (or in `🔧 Pide cambios`
+when the name lies or the lexicon drifts) per the routing rule above.
 
 #### 9b. Function & method signature design (SHOULD-FIX)
 
@@ -3357,9 +3365,12 @@ grep 'go-bricks' go.mod
 GOPROXY=https://proxy.golang.org go list -m -versions github.com/gaborage/go-bricks 2>/dev/null | awk '{print $NF}'
 ```
 
-If the project is behind, note it as a **improvement comment** (not a blocker,
-not a should-fix). Include it in the "Comentarios de mejora" section of the report
-as context for a future upgrade — never block the PR for a version bump alone.
+If the project is behind (main's version < latest stable), **always report it as a NIT** in the
+"💡 Nits" section: `go-bricks v{current} → v{latest}`, with the advice to upgrade in a separate PR. It is
+reported on every review while a newer version exists, never silently dropped, and never a blocker or a
+should-fix on its own: a version bump alone does not change the result. (Building *new* work on an old
+version is a different rule: `novo-go-construction-rules`, Step 0, makes the upgrade Phase 0.) Latest
+unreadable → `⚠️ NO VERIFICADO`.
 
 ---
 
