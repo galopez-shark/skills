@@ -134,6 +134,12 @@ This skill supports four subcommands (plus `help`):
 
 Reviews a GitHub pull request for go-bricks compliance, security, and code quality.
 
+- **Nothing new since my last review → ask before repeating.** Before Step 0, compare my last review's
+  commit with `headRefOid` (`gh pr view <N> --json reviews,headRefOid,reviewRequests`). If my last review is
+  on the current head and I was not re-requested, say `Sin cambios desde mi último review (<estado>, commit
+  <sha7>) — el autor aún no empuja ni pidió re-review` and ask whether to review anyway; do not rerun
+  silently. (`queue` already skips these as `esperando al autor` / `sin novedades`.)
+
 - `LANG` is an optional ISO language code: `EN`, `ES`, `PT`, etc.
 - **Default language is Spanish (`ES`)** — if no `LANG` is provided, the entire
   report (headings, descriptions, fix suggestions, verdict) MUST be written in Spanish.

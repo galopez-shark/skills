@@ -35,7 +35,12 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
    | My last review's commit (`reviews[].commit.oid`) differs from `headRefOid` — the author pushed after my review | **Re-review** |
    | Same commit, but I am in `reviewRequests` again (re-requested) | **Re-review** |
    | My last review is `APPROVED` and the head did not change | skip (`ya aprobado`) |
+   | My last review is `CHANGES_REQUESTED` on the current head and I was not re-requested | skip (`esperando al autor`) — nothing changed, so a second review would repeat the same findings |
    | My last review is on the current head and I was not re-requested | skip (`sin novedades`) |
+
+   Evaluate the rows top to bottom and stop at the first match. The signal to review again is **only** a new
+   head commit or a re-request; author replies to threads, resolved threads or new comments without a push
+   are not (the author can ask for a re-review in the PR; that sets the re-request).
    A PR whose data cannot be read is listed as `n/d` with the reason, never classified by guess.
 5. **Decide the level** for each PR (printed with its reason; the user may override):
    - **Re-review → `full`, always.** Closing the loop needs check 18c (did the fix really address each
@@ -83,7 +88,7 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
   when the whole queue is done (or the user stops it).
 - **Read-only discovery.** Nothing is written anywhere until the user confirms step 7, and even then the
   only effects are local files; no review, comment, approval or push on GitHub.
-- A PR is never reviewed twice in the same run, and a PR already `sin novedades` is never re-launched.
+- A PR is never reviewed twice in the same run, and a PR already `sin novedades` or `esperando al autor` is never re-launched.
 - Never reuse a classification from an earlier session: re-read the PR state every run.
 
 ## Completion checklist (print with evidence)
