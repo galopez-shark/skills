@@ -67,14 +67,15 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
      the local file. Name the file `pr-<repo>-<N>-review.md` so reports of different repos never overwrite each
      other."
    - "Return only: PR, level used (and whether it was elevated), mode, result (✅ Aprobar / 💬 Comentar / ⛔ Pedir
-     cambios), recommended `Acción en GitHub`, number of ⛔ / 🔧 / 💡, and the report file path. Under 120 words."
+     cambios), recommended `Acción en GitHub`, number of ⛔ / 🔧 / 💡, the report file path and the message for the author
+     (≤300 characters, verbatim). Under 180 words."
    A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
    one); never retry silently and never let one failure stall the queue.
 9. **Show progress at every completion**, one compact block (not the whole detail again):
    `✅ #393 terminado (3 de 8) · 🔄 en curso: #401, #402, #405 · ⏳ en cola: 3 (#407, #409, #410)`
    and refresh the `Estado` column (`⏳ en cola` → `🔄 en curso` → `✅ terminado` / `n/d`).
 10. **Final summary** when the queue is empty: the Markdown table with the result, action, counts and the
-    `code "<path>"` command of each report. The user decides what to submit on GitHub; offer nothing automatic.
+    `code "<path>"` command of each report and its ≤300-character **message for the author**. The user decides what to submit on GitHub; offer nothing automatic.
 
 ## Rules
 
