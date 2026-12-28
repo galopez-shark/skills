@@ -45,8 +45,8 @@ PR comment. It MUST render correctly in GitHub-Flavored Markdown (GFM):
 
 **Mensaje para el autor** *(≤300 caracteres, listo para pegar en la review de GitHub)*:
 
-> {Texto plano, amable y concreto. ✅: gracias + nada bloquea + nits opcionales. ⛔: cuántos puntos y el principal con `file:line`,
-> el reporte trae el arreglo, avísame para re-revisar; si el resto está limpio, cierra con «de resto, LGTM, champion!». 💬: qué no se cubrió y qué lo completaría. ✅ cierra con «LGTM, champion! 🏆». Ver `SKILL.md`, "Message for the author".}
+> {Texto plano, amable y concreto. ✅: gracias + nada bloquea + los nits quedan como comentarios, opcionales. ⛔: abre con «por favor revisa lo que te dejo a continuación», luego cuántos puntos y el principal con `file:line`,
+> el detalle y el arreglo vienen abajo, avísame para re-revisar; si el resto está limpio, cierra con «de resto, LGTM, champion!». 💬: qué no se cubrió y qué lo completaría. ✅ cierra con «LGTM, champion! 🏆». Ver `SKILL.md`, "Message for the author".}
 
 *({n}/300 caracteres)*
 
