@@ -2,9 +2,10 @@
 
 > Loaded on demand from `SKILL.md`. Everything here is binding exactly as if it were inline.
 
-Finds the PRs that are waiting for **my** review, tells **new** reviews from **re-reviews**, picks at
-most **2**, decides **`quick` or `full`** for each from the PR itself, and launches
-`/go-dev-technical review` on them after one confirmation. It never posts to GitHub: the review
+Finds the PRs that are waiting for **my** review, tells **new** reviews from **re-reviews**,
+decides **`quick` or `full`** for each from the PR itself, and works through the **whole queue in a rolling window of 3**:
+it launches the first 3 reviews, and each time one finishes it immediately starts the next one, until the
+queue is empty. One confirmation up front. It never posts to GitHub: the review
 reports stay local and the user submits any review.
 
 Scope: the current repo by default; `all` = every repo where the user is asked to review;
@@ -45,28 +46,40 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
    - Say for every `quick` PR: "no puede aprobar; si quieres aprobar, lo corro en `full`".
    - The review itself still elevates a `quick` to `full` when its own triage finds risk (money path, `Raw`
      SQL, PCI, bus, >400 lines); that is not decided here.
-6. **Pick at most 2.** Order: all **Re-review** first (oldest `updatedAt` first — an author is waiting),
-   then **Nuevo** (oldest first). Take the first 2; list the rest as `en cola` with their position.
-7. **Show the plan and ask once** (Markdown table, not in a code fence):
+6. **Order the whole queue.** All **Re-review** first (oldest `updatedAt` first — an author is waiting), then
+   **Nuevo** (oldest first). Every candidate that is not skipped gets a position (`1`, `2`, …); nothing is
+   left out of the run.
+7. **Show the queue and ask once** (Markdown table, not in a code fence):
 
-   | # | Repo | PR | Autor | Tipo | Nivel | Razón | Tamaño |
-   |---|---|---|---|---|---|---|---|
+   | Pos | Repo | PR | Autor | Tipo | Nivel | Razón | Tamaño | Estado |
+   |---|---|---|---|---|---|---|---|---|
 
-   then `En cola:` (PR, type, why it did not fit) and `Omitidos:` (PR, reason). If there is nothing to
-   review, say so and stop. Ask: "¿Lanzo estas N? (puedes cambiar el nivel de alguna)". Wait.
-8. **Launch** one sub-agent per PR (2 at most, concurrently, fresh context each). Brief:
+   `Estado` starts as `⏳ en cola` for all. Then `Omitidos:` (PR, reason). If there is nothing to review, say
+   so and stop. Ask once: "¿Proceso los N en ventana de 3, empezando por los primeros 3? (puedes quitar
+   alguno o cambiar el nivel de alguno)". Wait. This is the only question of the run.
+8. **Process in a rolling window of 3.** Launch the first 3 sub-agents **in the background** at the same time
+   (fresh context each, so each completion notifies you; never poll). **Every time one finishes, start the next
+   PR of the queue right away** — do not wait for the other two — so there are always 3 running until the queue
+   is empty, and fewer only while the last ones finish. Never more than 3 at once.
+   Brief for each sub-agent:
    - "Run `/go-dev-technical review <URL> <quick|full>` following the skill literally, including its
      checklist. Do NOT post, comment, approve, request changes or push anything on GitHub; the report stays in
-     the local file."
-   - "Return only: PR, level used (and whether it was elevated), mode, verdict, recommended `Acción en
-     GitHub`, number of ⛔/blockers, SHOULD-FIX and NITs, and the report file path. Under 120 words."
-   A sub-agent that fails → that PR is `n/d` with the reason; do not retry silently.
-9. **Summary** — a Markdown table with those fields plus the `code "<path>"` command of each report, and
-   what remains `en cola`. The user decides what to submit on GitHub; offer nothing automatic.
+     the local file. Name the file `pr-<repo>-<N>-review.md` so reports of different repos never overwrite each
+     other."
+   - "Return only: PR, level used (and whether it was elevated), mode, result (✅ Aprobar / 💬 Comentar / ⛔ Pedir
+     cambios), recommended `Acción en GitHub`, number of ⛔ / 🔧 / 💡, and the report file path. Under 120 words."
+   A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
+   one); never retry silently and never let one failure stall the queue.
+9. **Show progress at every completion**, one compact block (not the whole detail again):
+   `✅ #393 terminado (3 de 8) · 🔄 en curso: #401, #402, #405 · ⏳ en cola: 3 (#407, #409, #410)`
+   and refresh the `Estado` column (`⏳ en cola` → `🔄 en curso` → `✅ terminado` / `n/d`).
+10. **Final summary** when the queue is empty: the Markdown table with the result, action, counts and the
+    `code "<path>"` command of each report. The user decides what to submit on GitHub; offer nothing automatic.
 
 ## Rules
 
-- **Maximum 2 PRs per run**, always. The rest wait for the next `queue`.
+- **At most 3 reviews running at once**, always; the window refills as each one finishes and the run ends only
+  when the whole queue is done (or the user stops it).
 - **Read-only discovery.** Nothing is written anywhere until the user confirms step 7, and even then the
   only effects are local files; no review, comment, approval or push on GitHub.
 - A PR is never reviewed twice in the same run, and a PR already `sin novedades` is never re-launched.
@@ -80,8 +93,8 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
 | Candidates read | the two lists and the count after merging |
 | Each PR classified from its data | type + the field that decided it (`n/d` if unreadable) |
 | Level decided with a reason | level + reason per PR |
-| Capped at 2, order applied | the 2 picked and the `en cola` list |
-| Plan confirmed by the user | the user's answer |
+| Whole queue ordered, window of 3 respected | the ordered queue and, per completion, the progress block (never >3 running) |
+| Queue confirmed by the user | the user's answer |
 | Reviews run, nothing posted to GitHub | the report paths; no `gh` write call |
 
 A step with no evidence is `❌ NO EJECUTADO`; never omitted, never `✅`.
