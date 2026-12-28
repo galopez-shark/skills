@@ -4,9 +4,9 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.31.0"
+  version: "2.32.0"
   domain: review
-  triggers: go-dev-technical, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
+  triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
   scope: code-review
   output-format: report
@@ -21,10 +21,11 @@ hooks:
 
 # Go Dev Technical (go-bricks)
 
-Technical quality skill for Go services built on go-bricks. Three modes:
+Technical quality skill for Go services built on go-bricks. Four modes:
 - **review** — extends NKH1 `common:pr-review` with go-bricks framework validation + rawQuery safety
 - **scan** — project-wide audit for anti-patterns, unused go-bricks features, and SQL safety
 - **pr-fix** — attend the feedback already left on a PR (CodeRabbit, reviewers, CI): validate, fix in a separate commit, confirm CI, reply/resolve, re-request review
+- **queue** — find the PRs waiting for my review, tell new from re-review, pick at most 2, choose `quick`/`full` for each and launch the reviews (never posts to GitHub)
 
 ## When NOT to use this skill
 
@@ -82,7 +83,7 @@ cannot need it.
 
 6. **No silent skips.** Every subcommand ends by printing its checklist of mandatory steps with
    the evidence of each (review: Fast-path rows 1-10 and checks 1-25 as run/N-A-with-reason;
-   scan: its phases; pr-fix: the table in `references/pr-fix-workflow.md`). For review and scan,
+   scan: its phases; pr-fix: the table in `references/pr-fix-workflow.md`; queue: the table in `references/queue-workflow.md`). For review and scan,
    the rows **report file overwritten**, **`code` launched** (command and its result) and
    **open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 7-9 print `⏭ OMITIDO (nivel quick)`. A step without
    evidence is `❌ NO EJECUTADO`, never omitted and never `✅`. Anything published to GitHub
@@ -91,7 +92,8 @@ cannot need it.
 **On-demand files** (never loaded until the step that needs them):
 `references/report-template.md` + `references/report-glossary.md` at report-writing time;
 `references/scan-workflow.md` only for the `scan` subcommand;
-`references/pr-fix-workflow.md` only for the `pr-fix` subcommand.
+`references/pr-fix-workflow.md` only for the `pr-fix` subcommand;
+`references/queue-workflow.md` only for the `queue` subcommand.
 
 ---
 
@@ -126,7 +128,7 @@ Rules:
 
 ### Subcommands
 
-This skill supports three subcommands (plus `help`):
+This skill supports four subcommands (plus `help`):
 
 #### 1. `/go-dev-technical review <PR_URL> [LANG] [quick|full]` — PR review
 
@@ -222,7 +224,19 @@ Examples:
 - `/go-dev-technical pr-fix` → asks which PR
 - `/go-dev-technical pr-fix https://github.com/novopayment/zinli-business-be-go/pull/42`
 
-#### 4. `/go-dev-technical help` — Help card
+#### 4. `/go-dev-technical queue [repo|all]` — Pending reviews, new vs re-review (alias `pendientes`)
+
+Finds the open PRs waiting for **my** review, classifies each as **Nuevo** or **Re-review** (from my
+last review's commit vs the PR head, and re-requests), **decides `quick` or `full` from the PR itself**,
+picks **at most 2** (re-reviews first, then the oldest new ones) and, after one confirmation, launches
+`/go-dev-technical review` on them in parallel. Read `references/queue-workflow.md` and follow it
+literally. It never posts to GitHub; the reports stay in the local files.
+
+- Re-review → always `full` (closing the loop needs check 18c, and only a full review can `APPROVE`).
+- New → `quick` only if every changed file is documentation and the diff is ≤ 400 lines; otherwise `full`.
+- Default scope: the current repo; `all` or `<org>/<repo>` widen or narrow it.
+
+#### 5. `/go-dev-technical help` — Help card
 
 ```text
 go-dev-technical — Validador tecnico para servicios Go sobre go-bricks.
@@ -262,6 +276,13 @@ SUBCOMANDOS
         - roadmap por fases: <=400 lineas y <=10 files por fase, una rama por
           fase desde main, prioridad P0..P4, dependencias y diferidos
       Salida: <tmp>/scan-<path>-audit.md  (misma regla: sobrescribe y abre con `code`)
+
+  /go-dev-technical queue [repo|all]      (alias pendientes)
+      Busca los PR que esperan MI review, separa NUEVOS de RE-REVIEW (por el commit de
+      mi ultima review vs el head y por re-solicitudes), decide quick/full por PR
+      (re-review = full; nuevo = quick solo si es 100% docs y <=400 lineas), toma MAXIMO 2
+      (re-reviews primero), pide una confirmacion y lanza los reviews en paralelo.
+      No publica nada en GitHub.
 
   /go-dev-technical pr-fix [PR_URL]
       Atiende el feedback de un PR (CodeRabbit, reviewers, CI caido). Pide el PR.
