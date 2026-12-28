@@ -51,7 +51,7 @@ Each skill declares its own version in the `metadata.version` field of its `SKIL
  /migrate <ep>                         migrate in stacked phases (code + use-case tests)
               │
               ▼
- /go-dev-technical review <PR_URL>     evidence-based review of each phase
+ /go-dev-technical review <PR_URL> [quick]   evidence-based review of each phase (quick = CI / low risk)
               │
               ▼
  /go-dev-technical pr-fix <PR>         attend CodeRabbit / reviewer / CI feedback
