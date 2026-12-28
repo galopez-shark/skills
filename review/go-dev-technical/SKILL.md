@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.34.0"
+  version: "2.35.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -25,7 +25,7 @@ Technical quality skill for Go services built on go-bricks. Four modes:
 - **review** — extends NKH1 `common:pr-review` with go-bricks framework validation + rawQuery safety
 - **scan** — project-wide audit for anti-patterns, unused go-bricks features, and SQL safety
 - **pr-fix** — attend the feedback already left on a PR (CodeRabbit, reviewers, CI): validate, fix in a separate commit, confirm CI, reply/resolve, re-request review
-- **queue** — find the PRs waiting for my review, tell new from re-review, pick at most 2, choose `quick`/`full` for each and launch the reviews (never posts to GitHub)
+- **queue** — find the PRs waiting for my review, tell new from re-review, choose `quick`/`full` for each and work through the whole queue in a rolling window of 3 (never posts to GitHub)
 
 ## When NOT to use this skill
 
@@ -228,8 +228,9 @@ Examples:
 
 Finds the open PRs waiting for **my** review, classifies each as **Nuevo** or **Re-review** (from my
 last review's commit vs the PR head, and re-requests), **decides `quick` or `full` from the PR itself**,
-picks **at most 2** (re-reviews first, then the oldest new ones) and, after one confirmation, launches
-`/go-dev-technical review` on them in parallel. Read `references/queue-workflow.md` and follow it
+orders the **whole queue** (re-reviews first, then the oldest new ones) and, after one confirmation, runs
+`/go-dev-technical review` in a **rolling window of 3**: as soon as one finishes, the next starts, until the
+queue is empty, with a progress line at every completion. Read `references/queue-workflow.md` and follow it
 literally. It never posts to GitHub; the reports stay in the local files.
 
 - Re-review → always `full` (closing the loop needs check 18c, and only a full review can `APPROVE`).
@@ -280,8 +281,9 @@ SUBCOMANDOS
   /go-dev-technical queue [repo|all]      (alias pendientes)
       Busca los PR que esperan MI review, separa NUEVOS de RE-REVIEW (por el commit de
       mi ultima review vs el head y por re-solicitudes), decide quick/full por PR
-      (re-review = full; nuevo = quick solo si es 100% docs y <=400 lineas), toma MAXIMO 2
-      (re-reviews primero), pide una confirmacion y lanza los reviews en paralelo.
+      (re-review = full; nuevo = quick solo si es 100% docs y <=400 lineas), ordena TODA la
+      cola (re-reviews primero), pide una confirmacion y los procesa en ventana de 3:
+      al terminar uno arranca el siguiente hasta vaciar la cola.
       No publica nada en GitHub.
 
   /go-dev-technical pr-fix [PR_URL]
@@ -3588,6 +3590,8 @@ Target path (in order of preference):
 **Steps** (every execution, no exceptions — a re-run of the same PR included):
 1. Resolve the temp dir (scratchpad if available, else `$TMPDIR`/`/tmp`).
 2. **Always OVERWRITE** `<tempdir>/pr-{PR_NUMBER}-review.md` with the full GFM report of THIS run.
+   When a run covers PRs of **more than one repo** (`queue all`), the name is `pr-{repo}-{PR_NUMBER}-review.md`
+   so reports of different repos never overwrite each other; it is still fixed and always overwritten.
    The file name is fixed: never append, never merge with the previous report, never create a
    variant (`-v2`, `-new`, a timestamp), never skip the write because the file already exists, and
    never reuse an earlier report's content. Write with the Write tool (full replace), not an edit.

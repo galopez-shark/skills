@@ -55,7 +55,7 @@ Each skill declares its own version in the `metadata.version` field of its `SKIL
               │
               ▼
  /go-dev-technical pr-fix <PR>         attend CodeRabbit / reviewer / CI feedback
- /go-dev-technical queue              pending reviews: new vs re-review, max 2, quick/full chosen per PR
+ /go-dev-technical queue              pending reviews: new vs re-review, whole queue in a rolling window of 3, quick/full chosen per PR
               │
               ▼
  /migrate migrate-doc-plan <ep>        Word + PDF Plan de Desarrollo for QA certification
