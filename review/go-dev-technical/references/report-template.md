@@ -43,6 +43,13 @@ PR comment. It MUST render correctly in GitHub-Flavored Markdown (GFM):
 
 **Acción en GitHub**: `{APPROVE | COMMENT | REQUEST_CHANGES}` — {una línea; si cierra un CHANGES_REQUESTED nuestro anterior, dilo}
 
+**Mensaje para el autor** *(≤300 caracteres, listo para pegar en la review de GitHub)*:
+
+> {Texto plano, amable y concreto. ✅: gracias + nada bloquea + nits opcionales. ⛔: cuántos puntos y el principal con `file:line`,
+> el reporte trae el arreglo, avísame para re-revisar; si el resto está limpio, cierra con «de resto, LGTM, champion!». 💬: qué no se cubrió y qué lo completaría. ✅ cierra con «LGTM, champion! 🏆». Ver `SKILL.md`, "Message for the author".}
+
+*({n}/300 caracteres)*
+
 > **Cómo se decide el resultado** (siempre la misma tabla, ver `SKILL.md`, "Result"):
 > ⛔ ≥1 bloqueador (incluye conflictos, hilos sin resolver y `CHANGES_REQUESTED` de otra persona) → **Pedir cambios** ·
 > 🔧 ≥1 "pide cambios" sin atender → **Pedir cambios** ·

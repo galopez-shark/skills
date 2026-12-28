@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.35.0"
+  version: "2.36.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -731,6 +731,36 @@ event; the skill recommends it, the user submits):
 | 0 BLOCKER, ≥1 SHOULD-FIX not addressed | ⛔ Pedir cambios | `REQUEST_CHANGES` |
 | 0 BLOCKER, 0 SHOULD-FIX, something `NO VERIFICADO` or `quick` level | 💬 Comentar | `COMMENT` |
 | 0 BLOCKER, 0 SHOULD-FIX (with or without NITs) | ✅ Aprobar | `APPROVE` |
+
+**Message for the author (MANDATORY, ≤ 300 characters).** Right under the `Acción en GitHub` line the
+report carries one short, friendly message the user can paste as the body of the GitHub review. It tells
+the developer whether everything is fine or what to look at.
+
+Rules:
+- **At most 300 characters**, spaces included. Count them (for example `python3 -c 'print(len("…"))'`) and
+  shorten if over; print the count after the message, outside it (`(189/300)`). Never truncate mid-word.
+- **Plain text**: no headings, tables, lists or code fences; inline `file:line` is fine. At most one emoji.
+- **By result:**
+  - ✅ Aprobar → thank them, say nothing blocks the merge, and mention the nits as optional (how many, and
+    the go-bricks upgrade if present).
+  - ⛔ Pedir cambios → say what to review: the **count** and the **one or two main points** in plain words
+    with `file:line`, that the report has the proposed fix, and that they can ping for a re-review.
+  - 💬 Comentar → say what was **not** covered or verified and why it is not an approval, and what would
+    complete it (the full review, a missing check).
+  - Re-review that closes an earlier `CHANGES_REQUESTED` → thank them for the fixes.
+- **Tone:** collaborative, specific, never blaming ("should have", "again"). One next step, not a list.
+- **Friendly closing, only when it is true.** End with the team's sign-off — **`LGTM, champion!`** (one
+  emoji allowed, e.g. 🏆) — in these cases, and never otherwise:
+  - ✅ Aprobar → `…listo para mergear. LGTM, champion! 🏆`
+  - ⛔ Pedir cambios, and **everything else you reviewed is clean** (the points listed are the only things
+    pending) → `…de resto, LGTM, champion!` — it tells the author the rest is fine.
+  - 💬 Comentar → `…de lo que revisé, LGTM.` (no "champion": it was not a full approval).
+  Do not use it when other open concerns remain beyond the points named, or when something is `NO VERIFICADO`
+  in a way that matters; a sign-off the report does not back up is worse than none. In English: `Otherwise
+  LGTM, champion!`. The closing counts toward the 300 characters.
+- **Language** follows `LANG` (default Spanish). Same safety rules as any written channel: never include a PAN,
+  account number, expiry, CVV, password, key or token, even masked examples from test data.
+- It summarizes the result; it does not repeat the findings. The detail stays in the report.
 
 NITs never change the result: a PR with only NITs is approved, so a NIT-only review is never sent as
 `REQUEST_CHANGES` (that would block the merge for no reason and leave the next re-review stuck).
