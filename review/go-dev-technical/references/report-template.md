@@ -31,9 +31,25 @@ PR comment. It MUST render correctly in GitHub-Flavored Markdown (GFM):
 ```markdown
 ## Revisión PR #{number} — {title}
 
-**Modo**: {Migración | Build | Estándar} — {una línea con por qué}
-**Nivel**: {completo | rápido} — {si se elevó por riesgo, la razón; si es rápido, qué checks NO se corrieron}
-**Principios del repo**: {archivos leídos de la rama base | ninguno}
+### Resultado: {✅ Aprobar | 💬 Comentar | ⛔ Pedir cambios}
+
+{Una sola frase en lenguaje llano con la razón. Ej.: "Nada bloquea el merge; quedan 3 nits opcionales."
+/ "Hay 1 bloqueador (inyección SQL en `repo/legacy.go:30`): el PR no debe mergearse hasta corregirlo."
+/ "No se pudo verificar {X}: no apruebo ni bloqueo."}
+
+| ⛔ Bloquean el merge | 🔧 Piden cambios | 💡 Nits (opcionales) |
+|:--:|:--:|:--:|
+| {n} | {n} | {n} |
+
+**Acción en GitHub**: `{APPROVE | COMMENT | REQUEST_CHANGES}` — {una línea; si cierra un CHANGES_REQUESTED nuestro anterior, dilo}
+
+> **Cómo se decide el resultado** (siempre la misma tabla, ver `SKILL.md`, "Result"):
+> ⛔ ≥1 bloqueador (incluye conflictos, hilos sin resolver y `CHANGES_REQUESTED` de otra persona) → **Pedir cambios** ·
+> 🔧 ≥1 "pide cambios" sin atender → **Pedir cambios** ·
+> algo `NO VERIFICADO` o nivel rápido → **Comentar** ·
+> nada de lo anterior (con o sin nits) → **Aprobar**.
+
+**Modo**: {Migración | Build | Estándar} — {una línea con por qué} · **Nivel**: {completo | rápido} — {si se elevó por riesgo, la razón; si es rápido, qué checks NO se corrieron} · **Principios del repo**: {archivos leídos de la rama base | ninguno}
 
 📋 **{count} archivos** | **+{prodLOC} prod / +{testLOC} test líneas** (gate ≤400 sobre prod) | **Riesgo**: {ALTO/MEDIO/BAJO} | **go-bricks**: v{version}
 
@@ -41,9 +57,10 @@ PR comment. It MUST render correctly in GitHub-Flavored Markdown (GFM):
 ⛔ **BLOQUEANTE — el PR no puede mergearse todavía** exactamente como lo define el Step 0.5c; si no hay
 nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo leer, `⚠️ NO VERIFICADO`.}
 
-### ❌ Bloqueadores
+### ⛔ Bloquea el merge
 
-> Ninguno / o lista:
+> **El PR no se puede mergear hasta corregir esto.** Cada ítem dice por qué bloquea.
+> Ninguno → escribir: `Nada bloquea el merge ✅`.
 
 **1. `[tag]` {título corto}**
 📁 `path/to/file.go:42`
@@ -51,6 +68,7 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
 // código problemático (copiado del diff)
 ```
 **Problema**: {explicación en lenguaje developer — qué pasa en runtime}
+**Por qué bloquea**: {el impacto concreto: pérdida o duplicación de dinero, inyección SQL, dato de tarjeta en logs, el PR no compila o no puede mergearse, etc.}
 **Fix**:
 ```go
 // código corregido
@@ -58,7 +76,10 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
 
 ---
 
-### 🔧 Debe corregirse
+### 🔧 Pide cambios
+
+> **Hay que corregirlo, o justificarlo con evidencia, antes de aprobar.** No rompe el merge por sí solo, pero el resultado
+> es *Pedir cambios* mientras haya uno sin atender. Ninguno → `Nada que corregir ✅`.
 
 > **Regla dura de esta sección: todo ítem lleva su PROPUESTA CONCRETA, nunca solo el
 > problema.** Según el tipo de hallazgo:
@@ -85,6 +106,17 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
 
 - [ ] **`path/to/file.go:42`** — `[tag]` {descripción developer-friendly: qué está mal, qué pasa en runtime, cómo corregir}
 - [ ] **`path/to/file.go:80`** — `[tag]` {descripción}
+- [ ] **`path/to/file.go:73`** — `[design]` la decisión "{pregunta}" se resuelve en **{N} sitios** con **{M} autoridades distintas** (`{autoridad A}`, `{autoridad B}`); cambiar la regla obliga a tocar los {N}. Proponer que la posea `{paquete/archivo destino}` y que el llamador quede en 1 línea. *(confianza: strong — no cambia ninguna regla de negocio)*
+- [ ] **`path/to/file.go:29`** — `[design]` `{param}` es un seam hipotético: {X} menciones no-test, **{Y} implementación real**, `nil` en {Z} tests. Que el adaptador lo reciba en el constructor y la interfaz quede `(ctx, req)` — desaparecen {Z} argumentos `nil`. *(confianza: strong)*
+- [ ] **`fileA.go:160` ↔ `fileB.go:915`** — `[dry]` mismo comportamiento, ~{N} líneas copiadas; el fix de `{regla}` ya tuvo que aterrizar 2 veces ({commits/tickets}). Un solo path parametrizado por `{descriptor existente}`; la interfaz no cambia. *(confianza: strong)*
+
+---
+
+### 💡 Nits — opcionales, no impiden aprobar
+
+> Sugerencias. Ninguna cambia el resultado: con solo nits el resultado es *Aprobar*.
+
+- [ ] **go-bricks v{current} → v{latest}** — `[go-bricks]` **se reporta SIEMPRE que exista una versión más nueva que la del proyecto** (comparada contra `main`). Actualizar en un PR de upgrade aparte. *(nit, nunca bloquea)*
 - [ ] **`path/to/file.go:24`** — `[naming]` sugerencia: renombrar `{actual}` → `{propuesto}` ({regla}). Seguir una nomenclatura más clara y diciente. *(sugerencia, no bloquea)*
   ```suggestion
   {la línea file.go:24 completa, ya con el nombre corregido}
@@ -94,14 +126,6 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
   ```bash
   git mv internal/modules/<mod>/<capa>/<origen>.go internal/modules/<mod>/<capa>/<destino>.go
   ```
-- [ ] **`path/to/file.go:73`** — `[design]` la decisión "{pregunta}" se resuelve en **{N} sitios** con **{M} autoridades distintas** (`{autoridad A}`, `{autoridad B}`); cambiar la regla obliga a tocar los {N}. Proponer que la posea `{paquete/archivo destino}` y que el llamador quede en 1 línea. *(confianza: strong — no cambia ninguna regla de negocio)*
-- [ ] **`path/to/file.go:29`** — `[design]` `{param}` es un seam hipotético: {X} menciones no-test, **{Y} implementación real**, `nil` en {Z} tests. Que el adaptador lo reciba en el constructor y la interfaz quede `(ctx, req)` — desaparecen {Z} argumentos `nil`. *(confianza: strong)*
-- [ ] **`fileA.go:160` ↔ `fileB.go:915`** — `[dry]` mismo comportamiento, ~{N} líneas copiadas; el fix de `{regla}` ya tuvo que aterrizar 2 veces ({commits/tickets}). Un solo path parametrizado por `{descriptor existente}`; la interfaz no cambia. *(confianza: strong)*
-
----
-
-### 💡 Oportunidades go-bricks
-
 - [ ] **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto})
 
 ---
@@ -140,7 +164,6 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 
 - {item 1 — forward-looking, no bloquea este PR}
 - {item 2}
-- go-bricks v{current} → v{latest} disponible
 
 <details>
 <summary>📊 Resumen de validación (click para expandir)</summary>
@@ -234,8 +257,5 @@ constantes autodescriptivas.
 Tolerado a propósito (duplicación accidental, no misma razón de cambio): {lista o "ninguno"}.
 
 </details>
-
-**Veredicto** (nunca ✅ con el bloque ⛔ presente; un `CHANGES_REQUESTED` nuestro ya atendido según 18c no cuenta como bloque): ✅ Aprobado / ⚠️ No verificado ({razón}) / ❌ {N} bloqueadores pendientes
-**Acción en GitHub**: {APPROVE | COMMENT | REQUEST_CHANGES} — {una línea con la razón; si cierra un CHANGES_REQUESTED nuestro anterior, dilo}
 ```
 

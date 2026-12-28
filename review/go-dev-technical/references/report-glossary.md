@@ -12,9 +12,18 @@ go-bricks type names and status glyphs are never translated.
 | Español (canónico) | English | Dónde |
 |---|---|---|
 | Revisión PR #{number} — {title} | PR Review #{number} — {title} | heading |
-| ❌ Bloqueadores | ❌ Blockers | heading |
-| 🔧 Debe corregirse | 🔧 Should fix | heading |
-| 💡 Oportunidades go-bricks | 💡 go-bricks opportunities | heading |
+| Resultado | Result | heading |
+| ✅ Aprobar / 💬 Comentar / ⛔ Pedir cambios | ✅ Approve / 💬 Comment / ⛔ Request changes | valor |
+| ⛔ Bloquean el merge | ⛔ Block the merge | columna |
+| 🔧 Piden cambios | 🔧 Request changes | columna |
+| 💡 Nits (opcionales) | 💡 Nits (optional) | columna |
+| ⛔ Bloquea el merge | ⛔ Blocks the merge | heading |
+| 🔧 Pide cambios | 🔧 Requests changes | heading |
+| 💡 Nits — opcionales, no impiden aprobar | 💡 Nits — optional, they do not prevent approval | heading |
+| Por qué bloquea | Why it blocks | etiqueta |
+| Nada bloquea el merge ✅ | Nothing blocks the merge ✅ | texto |
+| Nada que corregir ✅ | Nothing to fix ✅ | texto |
+| Acción en GitHub | Action on GitHub | etiqueta |
 | 🔒 Auditoría rawQuery / SQL | 🔒 rawQuery / SQL audit | heading |
 | 📌 Para el próximo commit | 📌 For the next commit | heading |
 | Verificación | Check | fila |
