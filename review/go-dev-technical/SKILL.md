@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.36.0"
+  version: "2.37.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -741,10 +741,13 @@ Rules:
   shorten if over; print the count after the message, outside it (`(189/300)`). Never truncate mid-word.
 - **Plain text**: no headings, tables, lists or code fences; inline `file:line` is fine. At most one emoji.
 - **By result:**
-  - ✅ Aprobar → thank them, say nothing blocks the merge, and mention the nits as optional (how many, and
-    the go-bricks upgrade if present).
-  - ⛔ Pedir cambios → say what to review: the **count** and the **one or two main points** in plain words
-    with `file:line`, that the report has the proposed fix, and that they can ping for a re-review.
+  - ✅ Aprobar → thank them, say nothing blocks the merge, and — if there are nits — say they are **left as
+    comments, optional** (how many, and the go-bricks upgrade if present). Nits are delivered as comments,
+    never as a request for changes.
+  - ⛔ Pedir cambios → ask them to look at what follows: open with *"por favor revisa lo que te dejo a
+    continuación"* (English: *"please review what I'm leaving below"*), then the **count** and the **one or
+    two main points** in plain words with `file:line`; the detailed comments and the proposed fix come below,
+    and they can ping for a re-review.
   - 💬 Comentar → say what was **not** covered or verified and why it is not an approval, and what would
     complete it (the full review, a missing check).
   - Re-review that closes an earlier `CHANGES_REQUESTED` → thank them for the fixes.
