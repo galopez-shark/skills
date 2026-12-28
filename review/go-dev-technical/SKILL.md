@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.37.0"
+  version: "2.38.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -133,6 +133,12 @@ This skill supports four subcommands (plus `help`):
 #### 1. `/go-dev-technical review <PR_URL> [LANG] [quick|full]` — PR review
 
 Reviews a GitHub pull request for go-bricks compliance, security, and code quality.
+
+- **Nothing new since my last review → ask before repeating.** Before Step 0, compare my last review's
+  commit with `headRefOid` (`gh pr view <N> --json reviews,headRefOid,reviewRequests`). If my last review is
+  on the current head and I was not re-requested, say `Sin cambios desde mi último review (<estado>, commit
+  <sha7>) — el autor aún no empuja ni pidió re-review` and ask whether to review anyway; do not rerun
+  silently. (`queue` already skips these as `esperando al autor` / `sin novedades`.)
 
 - `LANG` is an optional ISO language code: `EN`, `ES`, `PT`, etc.
 - **Default language is Spanish (`ES`)** — if no `LANG` is provided, the entire
