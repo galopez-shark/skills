@@ -32,6 +32,8 @@ PR comment. It MUST render correctly in GitHub-Flavored Markdown (GFM):
 ## Revisión PR #{number} — {title}
 
 **Modo**: {Migración | Build | Estándar} — {una línea con por qué}
+**Nivel**: {completo | rápido} — {si se elevó por riesgo, la razón; si es rápido, qué checks NO se corrieron}
+**Principios del repo**: {archivos leídos de la rama base | ninguno}
 
 📋 **{count} archivos** | **+{prodLOC} prod / +{testLOC} test líneas** (gate ≤400 sobre prod) | **Riesgo**: {ALTO/MEDIO/BAJO} | **go-bricks**: v{version}
 
