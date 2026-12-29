@@ -13,7 +13,7 @@ other `LANG`, translate the **labels** with the glossary in
 this skill's own check 20b — and it already cost real drift: three separate edits in one
 session had to be applied twice, once per copy.
 
-What is translated: headings, row labels, descriptions, fix explanations, the verdict line and the literal texts.
+What is translated: headings, row labels, descriptions, fix explanations, the verdict line and the text to send.
 What is **not**: code snippets, Go identifiers, file paths, go-bricks type names, and the
 emoji/status glyphs (✅ ❌ ⚠️ ⛔ 🔧 💬 🔴 🟡 🟢 🔒 📌 📁 📋 🧱 📊 📝) — those are stable across languages.
 
@@ -22,7 +22,7 @@ emoji/status glyphs (✅ ❌ ⚠️ ⛔ 🔧 💬 🔴 🟡 🟢 🔒 📌 📁 
 
 | File | For whom | Content |
 |---|---|---|
-| `pr-{N}-review.md` — **the report** | the person who requested the review | the state and the literal texts to send. Nothing else |
+| `pr-{N}-review.md` — **the report** | the person who requested the review | the state and one text to send. Nothing else |
 | `pr-{N}-review-tecnico.md` — **the technical evidence** | whoever wants to check the why | findings with code and fix, tables, checks run, completion checklist |
 
 The report never explains how the review was done: no counts, no tables, no check numbers, no tool names, no
@@ -40,90 +40,39 @@ Both files MUST render correctly in GitHub-Flavored Markdown (GFM):
 
 ## 1. The report — `pr-{N}-review.md`
 
-Use the variant of the state, exactly this shape. The texts go in `text` blocks so they copy clean.
-
-**State ✅ Aprobado** — one text, no lists
+One shape for the three states. The block to copy is always a single `text` block.
 
 ````markdown
 ## Revisión PR #{number} — {title}
 
-### Resultado: ✅ Aprobado
-
-**En GitHub**: Approve
-
-**Texto para enviar**
+### Resultado: {✅ Aprobado | ⛔ No aprobado | 💬 Comment} · En GitHub: {Approve | Request changes | Comment}
 
 ```text
-@{autor}, revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte.}
+@{autor}, {saludo del estado}
+
+**Por cambiar**
+1. CI en rojo, `{check}`: {por qué falla y qué hacer}.
+2. `path/to/file.go:42`: {qué hacer}. {qué pasa si se queda así}
+
+**Falta verificar**
+- {qué falta y quién lo puede cerrar}
+
+**Nits (no bloquean)**
+- Alta · `path/to/file.go:60`: {qué hacer}, antes del próximo pase. {qué pasa si se queda así}
+- Media · `path/to/file.go:24`: {qué hacer}. {qué pasa si se queda así}
+- Baja · `path/to/file.go:12`: {qué hacer}.
+
+**go-bricks**
+- `path/to/file.go:45`: usa `{función o tipo}` de `{paquete}` en lugar de {lo hecho a mano}.
+- Actualiza de v{actual} a v{última} en un PR aparte.
 ```
 ````
 
-**State ⛔ No aprobado**
-
-````markdown
-## Revisión PR #{number} — {title}
-
-### Resultado: ⛔ No aprobado
-
-**En GitHub**: Request changes
-
-**Texto para enviar**
-
-```text
-@{autor}, {mensaje general, ≤300 caracteres contando la etiqueta}
-```
-
-**Qué pedir**
-
-**1. {título corto en lenguaje llano}** — `path/to/file.go:42`
-
-```text
-{texto literal para pedir este punto: qué se necesita y dónde, y en una frase sencilla qué pasa si se queda así}
-```
-
-**2. …**
-
-**Además, sin condicionar la aprobación** {solo si hay nits necesarios o versión nueva de go-bricks; mismo formato que los puntos de Comment}
-````
-
-**State 💬 Comment**
-
-````markdown
-## Revisión PR #{number} — {title}
-
-### Resultado: 💬 Comment
-
-**En GitHub**: Comment
-
-**Texto para enviar**
-
-```text
-@{autor}, {mensaje general, ≤300 caracteres contando la etiqueta}
-```
-
-**Qué pedir**
-
-**1. 🔴 Urgencia alta — {título corto}** — `path/to/file.go:60`
-
-```text
-{texto literal para pedirlo, con el cuándo ("antes del próximo pase") y en una frase sencilla qué pasa si se queda así}
-```
-
-**2. 🟡 Urgencia media — …**
-
-**3. 🟢 Urgencia baja — …**
-````
-
-`@{autor}` is the login of the PR author (rule: `SKILL.md`, Step 0.5c). When `LANG` is not Spanish, add below **every**
-`text` block, outside it, its clarification:
-
-````markdown
-**En español:** {lo mismo que dice el texto, en palabras sencillas}
-````
-
-Order of `Qué pedir`: in No aprobado, conflicts, open threads, blockers, requested changes; in Comment, pending
-verifications, then 🔴, 🟡, 🟢, and the go-bricks upgrade last. A one-line fix may add a ```` ```suggestion ````
-block under its text; any longer code stays in the technical evidence.
+- Leave out every section with no points, **except `go-bricks`**, which is in the three states and says
+  `Bien aprovechado y en la última versión.` when there is nothing to suggest.
+- ✅ Aprobado is only the greeting and `go-bricks`.
+- Greetings, order, urgency and what goes in each section: `SKILL.md`, Step 0.5c.
+- When `LANG` is not Spanish, add below the block, outside it: `**En español:** {los mismos puntos, en palabras sencillas}`.
 
 ## 2. The technical evidence — `pr-{N}-review-tecnico.md`
 
@@ -140,9 +89,9 @@ block under its text; any longer code stays in the technical evidence.
 
 📋 **{count} archivos** | **+{prodLOC} prod / +{testLOC} test líneas** (gate ≤400 sobre prod) | **Riesgo**: {ALTO/MEDIO/BAJO} | **go-bricks**: v{version}
 
-{Si el Step 0.5c encontró conflictos, hilos sin resolver o CHANGES_REQUESTED, aquí va PRIMERO el bloque
+{Si el Step 0.5c encontró conflictos, CI en rojo, hilos sin resolver o CHANGES_REQUESTED, aquí va PRIMERO el bloque
 ⛔ **BLOQUEANTE — el PR no puede mergearse todavía** exactamente como lo define el Step 0.5c; si no hay
-nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo leer, `⚠️ NO VERIFICADO`.}
+nada abierto, una línea `✅ Sin conflictos, CI en verde y sin hilos abiertos`; si no se pudo leer, `⚠️ NO VERIFICADO`.}
 
 ### ⛔ Bloquea el merge
 
@@ -202,7 +151,8 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
 ### 💬 Comment — nits necesarios
 
 > Detalle de cada nit necesario, con su urgencia (🔴 alta / 🟡 media / 🟢 baja). Los cosméticos van al final, bajo
-> `Cosméticos (no van en el informe)`, y no cambian el estado.
+> `Cosméticos (no van en el informe)`, y no cambian el estado. Los `[go-bricks]` van en el informe en la sección
+> `go-bricks`, sin urgencia, y tampoco cambian el estado.
 
 - [ ] **go-bricks v{current} → v{latest}** — `[go-bricks]` **se reporta SIEMPRE que exista una versión más nueva que la del proyecto** (comparada contra `main`). Actualizar en un PR de upgrade aparte. *(nunca bloquea ni cambia el estado)*
 - [ ] {🔴/🟡/🟢} **`path/to/file.go:24`** — `[naming]` sugerencia: renombrar `{actual}` → `{propuesto}` ({regla}). Seguir una nomenclatura más clara y diciente. *(sugerencia, no bloquea)*
@@ -215,7 +165,7 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
   git mv internal/modules/<mod>/<capa>/<origen>.go internal/modules/<mod>/<capa>/<destino>.go
   ```
 - [ ] {🔴/🟡/🟢} **`path/to/file.go:60`** — `[mutation]` `{func}` modifica `{campo}` del puntero `{param}` que recibe y {N} llamadores lo siguen usando (check 26). Devolver una copia/valor nuevo, o renombrar a `{applyX}` para que el nombre diga que muta. *(nit)*
-- [ ] {🔴/🟡/🟢} **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto}) *(nit)*
+- [ ] **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto}) *(nit)*
 
 ---
 
@@ -270,6 +220,8 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | Modernización (`go fix -diff`) | ✅/❌/N/A | |
 | Vulnerabilidades alcanzables (`govulncheck`) | ✅/❌/⚠️ | {N} del PR / {M} ya en la base |
 | Impacto en llamadores y validaciones borradas | ✅/❌/N/A | |
+| CI en el último commit, Sonar incluido (Step 0.5c) | ✅/❌/⚠️/N/A | check en rojo y su causa |
+| Comentarios abiertos de CodeRabbit, Sonar y personas (Step 0.5c) | ✅/❌/⚠️ | {n} reales / {n} no aplican, con la razón de cada uno |
 | Mergeable contra la base (atraso / conflictos, Step 0.5b) | ✅/❌/⚠️ | commits de atraso; archivos en conflicto |
 | **go-bricks** | | |
 | Sin tipos reinventados | ✅/❌/⚠️ | |
