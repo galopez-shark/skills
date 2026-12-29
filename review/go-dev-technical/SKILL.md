@@ -629,12 +629,21 @@ The Go team's own scanner. It reports the vulnerable functions the code **reache
 only the difference belongs to this PR.
 
 ```bash
-# $WT = PR worktree (Step 0.1) · $WT_BASE = a second detached worktree on origin/<base>, removed at the end too
-vulns(){ (cd "$1" && go run golang.org/x/vuln/cmd/govulncheck@latest -format json ./... > "$2.json") || return 1
-  jq -r 'select(.finding.trace[0].function != null) | .finding | [.osv, .trace[0].module, (.fixed_version // "sin fix")] | @tsv' "$2.json" | sort -u > "$2.tsv"; }
-vulns "$WT" /tmp/rv-vuln-pr && vulns "$WT_BASE" /tmp/rv-vuln-base \
-  && comm -23 /tmp/rv-vuln-pr.tsv /tmp/rv-vuln-base.tsv      # what this PR introduces
+# $WT = PR worktree (Step 0.1). The base needs its own worktree: scanning $WT twice would hide everything.
+WT_BASE="<scratchpad>/base<N>"
+git worktree add --detach "$WT_BASE" origin/<base>
+vulns(){ [ -d "$1" ] || { echo "vulns: no worktree '$1'" >&2; return 1; }
+  (cd "$1" && go run golang.org/x/vuln/cmd/govulncheck@latest -format json ./... > "$2.json") || return 1
+  jq -r 'select(.finding.trace[0].function != null) | .finding
+    | [.osv, .trace[0].module, .trace[0].package + "." + .trace[0].function, (.fixed_version // "sin fix")] | @tsv' \
+    "$2.json" > "$2.raw" && sort -u "$2.raw" > "$2.tsv"; }
+if vulns "$WT" /tmp/rv-vuln-pr && vulns "$WT_BASE" /tmp/rv-vuln-base
+then comm -23 /tmp/rv-vuln-pr.tsv /tmp/rv-vuln-base.tsv      # what this PR introduces
+else echo 'NO VERIFICADO: govulncheck did not complete'; fi
+git worktree remove --force "$WT_BASE"
 ```
+
+The call site of each row is in the `.json` file, in the last entry of its `trace`.
 
 | Result | Report as |
 |---|---|
@@ -915,7 +924,7 @@ D="origin/main...pr-<N>"
 git diff -U0 $D -- '*.go' ':(exclude)*_test.go' | grep -oE '^(@@.*@@ |[+-])func (\([^)]*\) )?[A-Za-z0-9_]+' \
   | awk '{print $NF}' | sort -u > /tmp/rv-funcs.txt
 while read -r f; do
-  printf '%s\t%s\n' "$(git grep -hE "\b$f\(" pr-<N> -- '*.go' ':(exclude)*_test.go' | grep -vcE "^func (\([^)]*\) )?$f\(")" "$f"
+  printf '%s\t%s\n' "$(git grep -hE "\b$f(\[[^]]*\])?\(" pr-<N> -- '*.go' ':(exclude)*_test.go' | grep -vcE "^func (\([^)]*\) )?$f[[(]")" "$f"
 done < /tmp/rv-funcs.txt | sort -rn
 
 # 2. Guards the PR deletes, and the commit that introduced each one
@@ -1424,13 +1433,13 @@ go-bricks modules enforce strict layering. Check the imports:
 ```bash
 # Real import graph (non-test files only). Every line printed is a layer break; -deps is not used so each
 # line names the package that has the wrong import.
-B='github.com/gaborage/go-bricks'
-go list -f '{{$p := .ImportPath}}{{range .Imports}}{{$p}} -> {{.}}{{"\n"}}{{end}}' ./internal/modules/... > /tmp/rv-imports.txt
-wc -l < /tmp/rv-imports.txt      # 0 → the path is wrong or the code does not build: ⚠️ NO VERIFICADO, never ✅
-grep -E "/domain(/[^ ]*)? -> ($B/(server|database|httpclient)|github.com/labstack/|net/http$|database/sql$)" /tmp/rv-imports.txt
-grep -E "/repository(/[^ ]*)? -> ($B/(server|httpclient)|github.com/labstack/|net/http$)" /tmp/rv-imports.txt
-grep -E "/service(/[^ ]*)? -> ($B/server|github.com/labstack/|net/http$)" /tmp/rv-imports.txt
-grep -E "/handlers(/[^ ]*)? -> ($B/database|database/sql$)" /tmp/rv-imports.txt
+# `/server`, `/database` and `/httpclient` match go-bricks and the project's own packages alike.
+go list -f '{{$p := .ImportPath}}{{range .Imports}}{{$p}} -> {{.}}{{"\n"}}{{end}}' ./internal/... > /tmp/rv-imports.txt \
+  && [ -s /tmp/rv-imports.txt ] || echo 'NO VERIFICADO: go list failed or found no imports'   # never ✅
+grep -E '/domain(/[^ ]*)? -> ([^ ]*/(server|database|httpclient)(/|$)|github.com/labstack/|net/http$|database/sql$)' /tmp/rv-imports.txt
+grep -E '/repository(/[^ ]*)? -> ([^ ]*/(server|httpclient)(/|$)|github.com/labstack/|net/http$)' /tmp/rv-imports.txt
+grep -E '/service(/[^ ]*)? -> ([^ ]*/server(/|$)|github.com/labstack/|net/http$)' /tmp/rv-imports.txt
+grep -E '/handlers(/[^ ]*)? -> ([^ ]*/database(/|$)|database/sql$)' /tmp/rv-imports.txt
 ```
 
 If the project names its layers differently, adapt the folder names first. Then find the file with
