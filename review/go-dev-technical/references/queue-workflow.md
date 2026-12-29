@@ -73,7 +73,7 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
      other (its technical evidence is `pr-<repo>-<N>-review-tecnico.md`)."
    - "Return only: PR, level used (and whether it was elevated), mode, result (✅ Aprobado / ⛔ No aprobado /
      💬 Comment), the `En GitHub` value, the report file path and, verbatim, every literal text of the report: `Texto para enviar`
-     and every point of `Qué pedir` (with its urgency when it has one). No technical explanation."
+     and every point of `Qué pedir` (with its urgency when it has one, and its `En español` line when the language is another). No technical explanation."
    A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
    one); never retry silently and never let one failure stall the queue.
 9. **Show progress at every completion**, one compact block (not the whole detail again):
