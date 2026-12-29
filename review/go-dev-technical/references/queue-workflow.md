@@ -72,15 +72,15 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
      the local file. Name the file `pr-<repo>-<N>-review.md` so reports of different repos never overwrite each
      other (its technical evidence is `pr-<repo>-<N>-review-tecnico.md`)."
    - "Return only: PR, level used (and whether it was elevated), mode, result (✅ Aprobado / ⛔ No aprobado /
-     💬 Comment), the `En GitHub` value, the report file path and, verbatim, every literal text of the report: `Texto para enviar`
-     and every point of `Qué pedir` (with its urgency when it has one, and its `En español` line when the language is another). No technical explanation."
+     💬 Comment), the `En GitHub` value, the report file path and, verbatim, the text to send, complete (its
+     `go-bricks` section included, and its `En español` line when the language is another). No technical explanation."
    A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
    one); never retry silently and never let one failure stall the queue.
 9. **Show progress at every completion**, one compact block (not the whole detail again):
    `✅ #393 terminado (3 de 8) · 🔄 en curso: #401, #402, #405 · ⏳ en cola: 3 (#407, #409, #410)`
    and refresh the `Estado` column (`⏳ en cola` → `🔄 en curso` → `✅ terminado` / `n/d`).
 10. **Final summary** when the queue is empty: a Markdown table with PR, result, `En GitHub` and the
-    `code "<path>"` command of each report; below it, per PR, its literal texts exactly as the report has them.
+    `code "<path>"` command of each report; below it, per PR, its text to send exactly as the report has it.
     No technical explanation. The user decides what to submit on GitHub; offer nothing automatic.
 
 ## Rules

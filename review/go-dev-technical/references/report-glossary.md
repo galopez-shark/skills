@@ -15,13 +15,14 @@ go-bricks type names and status glyphs are never translated. The `**En español:
 | Resultado | Result | heading |
 | ✅ Aprobado / ⛔ No aprobado / 💬 Comment | ✅ Approved / ⛔ Not approved / 💬 Comment | valor |
 | En GitHub | On GitHub | etiqueta |
-| Texto para enviar | Text to send | etiqueta |
-| Qué pedir | What to ask for | etiqueta |
-| Además, sin condicionar la aprobación | Also, not a condition for approval | etiqueta |
-| 🔴 Urgencia alta / 🟡 Urgencia media / 🟢 Urgencia baja | 🔴 High urgency / 🟡 Medium urgency / 🟢 Low urgency | etiqueta |
+| Por cambiar | To change | etiqueta |
+| Falta verificar | Pending verification | etiqueta |
+| Nits (no bloquean) | Nits (not blocking) | etiqueta |
+| Alta / Media / Baja | High / Medium / Low | etiqueta |
+| Bien aprovechado y en la última versión. | Well used and on the latest version. | texto |
 | @{autor}, revisado y aprobado. Gracias por el trabajo. | @{author}, reviewed and approved. Thank you for the work. | texto |
 | @{autor}, revisado y aprobado. Gracias por atender los comentarios. | @{author}, reviewed and approved. Thank you for addressing the comments. | texto |
-| Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte. | Please upgrade go-bricks from v{current} to v{latest} in a separate PR. | texto |
+| Actualiza de v{actual} a v{última} en un PR aparte. | Upgrade from v{current} to v{latest} in a separate PR. | texto |
 | Detalle técnico PR #{number} — {title} | Technical detail PR #{number} — {title} | heading |
 | ⛔ Bloquean el merge | ⛔ Block the merge | columna |
 | 🔧 Piden cambios | 🔧 Request changes | columna |
@@ -42,6 +43,8 @@ go-bricks type names and status glyphs are never translated. The `**En español:
 | Vulnerabilidades alcanzables (`govulncheck`) | Reachable vulnerabilities (`govulncheck`) | fila |
 | Impacto en llamadores y validaciones borradas | Impact on callers and removed guards | fila |
 | Hallazgos puestos a prueba (check 18a) | Findings put to the test (check 18a) | fila |
+| CI en el último commit, Sonar incluido (Step 0.5c) | CI on the latest commit, Sonar included (Step 0.5c) | fila |
+| Comentarios abiertos de CodeRabbit, Sonar y personas (Step 0.5c) | Open comments from CodeRabbit, Sonar and people (Step 0.5c) | fila |
 | Sin tipos reinventados | No reinvented types | fila |
 | `// SECURITY: Manual SQL review completed` en cada door raw-SQL | `// SECURITY: Manual SQL review completed` on every raw-SQL door | fila |
 | Logs PCI (PAN/CVV/exp/token, `Principal`, panic por `%T`) | PCI-safe logs (PAN/CVV/exp/token, `Principal`, panic by `%T`) | fila |
