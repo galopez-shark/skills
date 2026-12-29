@@ -191,7 +191,7 @@ Before writing the first line of code in any phase, validate ALL applicable item
 │ — SERVICE PHASE —              │        │                       │
 │ logger.Logger interface used   │ ✅/N/A │ zerolog via go-bricks │
 │ httpclient.Client for ext calls│ ✅/N/A │ not raw http.Client   │
-│ cryptoutil for JWE ops         │ ✅/N/A │ DecryptJWE/EncryptJWE │
+│ jose tag for JWE/JWS           │ ✅/N/A │ or the repo's helper  │
 │ apperrors.AppError for errors  │ ✅/N/A │ structured errors     │
 │ No reinvented types            │ ✅/N/A │ grep go-bricks first  │
 │                                │        │                       │
@@ -221,7 +221,7 @@ Before writing the first line of code in any phase, validate ALL applicable item
 **Phase-specific rules:**
 - **Domain phase**: Most checks are N/A — domain has no go-bricks deps. Only check: "No reinvented types" and "Existing helpers reused"
 - **Repository phase**: DB checks are mandatory. Test checks are mandatory.
-- **Service phase**: Logger, httpclient, cryptoutil, apperrors checks are mandatory.
+- **Service phase**: Logger, httpclient, JWE (when the endpoint is encrypted), apperrors checks are mandatory.
 - **Handler phase**: All server.* checks are mandatory. Module registration checks are mandatory.
 - **Docs phase**: No go-bricks gate needed — skip entirely.
 
@@ -237,13 +237,14 @@ Before writing the first line of code in any phase, validate ALL applicable item
    BASE=${BASE:-main}
    echo "midiendo contra: $BASE"
 
-   git diff --stat "$BASE"...HEAD          # implementación + tests de ESTA fase
-   # > 400 líneas nuevas o > 10 archivos → STOP y partir la fase
+   git diff --stat "$BASE"...HEAD -- '*.go' ':(exclude)*_test.go'   # líneas de producción de ESTA fase
+   git diff --name-only "$BASE"...HEAD | wc -l                      # archivos, tests incluidos
+   # > 400 líneas nuevas de producción o > 10 archivos → STOP y partir la fase
    ```
    If `gh stack view` is unavailable, the base is whatever the PR targets — read it from the
    PR, do not assume `main`. **A cap measured against the wrong base is worse than no cap**:
    it either splits phases that did not need splitting, or silently lets one through.
-   If over 400 lines: **do NOT proceed** with make check or PR. Remove excess code, move it to a TODO for the next phase, and re-check.
+   If over 400 production lines: **do NOT proceed** with make check or PR. Remove excess code, move it to a TODO for the next phase, and re-check.
 2. Run test command from context (`make check`, etc.) — 0 issues. Must satisfy the NovoPayment Go
    quality gates: **staticcheck · go vet · gosec · gocyclo · ineffassign · `go test -cover`**.
 3. Verify coverage — NKH1 **floor 70%** on changed code, **goal 85%**; keep per-package ~85%.
@@ -278,21 +279,9 @@ Before writing the first line of code in any phase, validate ALL applicable item
 
    **Minimum, when the PR does not exist yet** — the sweep from `go-dev-technical`
    Step 0.7, scoped to what this phase touched:
-   ```bash
-   SCOPE="internal/modules/{module}/"
-   OUT=/tmp/phase-sweep.txt; : > $OUT
-   s(){ printf '\n##### %s\n' "$1" >> $OUT; shift; grep -rnE "$@" $SCOPE --include='*.go' 2>/dev/null | grep -v '_test\.go' >> $OUT || true; }
-   s SQL-INJECTION    'fmt\.(Sprintf|Fprintf)\(.*(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)|"[^"]*(SELECT|WHERE)[^"]*" *\+'
-   s REINVENTED       'sql\.(DB|Open|Conn)|http\.(Client|Get|Post)\{?|echo\.Context|log\.(Printf|Println)|fmt\.Print'
-   s LAYER-BREAK      'modules/[a-z_]+/service/.*"(net/http|github.com/labstack)|modules/[a-z_]+/handlers/.*/database"'
-   s ERR-SWALLOWED    '_ = .*[Ee]rr|fmt\.Errorf\([^)]*%v[^)]*err'
-   s IDIOM-BLOCKER    'panic\(|os\.Exit|log\.Fatal|^func init\(\)'
-   s TIME-AS-INT      '(Timeout|TTL|Interval|Delay|ExpiresIn) +(int|int64|string)'
-   s RAW-NO-SECURITY  'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{'
-   cat $OUT
-   ```
+   the block under "Self-review sweep" at the end of this file.
    Every hit is **opened and read** before it is dismissed — the sweep locates, it never
-   concludes. Each `RAW-NO-SECURITY` hit must carry
+   concludes. Each `SQL-RAW-ESCAPE` hit must carry
    `// SECURITY: Manual SQL review completed - <what was verified>` on the line above it; a hit
    without it is fixed in this phase. A legitimate hit gets a one-line justification in the PR body so the reviewer
    does not re-litigate it (review check 18b honors prior justifications; an unexplained
@@ -360,4 +349,39 @@ Update `.migration-context.yaml`:
 status: "done"  # or "certified" after TEST
 current_phase: ""
 current_branch: ""
+```
+
+### Self-review sweep (step 7 of the Phase END sequence)
+
+The same patterns the reviewer runs, so nothing they would flag is a surprise. Layer breaks are not in it:
+run the `go list` import check of `go-dev-technical` check 2 too.
+
+```bash
+SCOPE="internal/modules/{module}/"
+OUT=/tmp/phase-sweep.txt; : > $OUT
+# shared:begin evidence-sweep.sh — edit shared/evidence-sweep.sh, then run scripts/sync-shared.py
+s(){ printf '\n##### %s\n' "$1" >> $OUT; shift; grep -rnE "$@" $SCOPE --include='*.go' 2>/dev/null | grep -v '_test\.go' >> $OUT || true; }
+
+# --- BLOCKERS first: fail fast on the things that must never merge ---
+s SQL-INJECTION      'fmt\.(Sprintf|Fprintf)\(.*(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)|"[^"]*(SELECT|WHERE)[^"]*" *\+|strings\.(Replace|ReplaceAll)\(.*(SELECT|WHERE)'
+s SQL-RAW-ESCAPE     'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{|(^|[^A-Za-z0-9_])(Prefix|Suffix|Options)\('
+s LOG-PCI            'recover\(\)|\.Interface\(|WithFields\(|Msgf\(.*%[vsq]|(pan|cvv|cvc|expir|cardToken|cardNumber)[A-Za-z_]* *[:=]'
+s CTX-DETACH         'context\.Background\(\)|context\.TODO\(\)|WithoutCancel\('
+s STORED-PROC        'CALL |EXECUTE |BEGIN.*END;|[a-z_]+\.[a-z_]+\.[a-z_]+\('
+s REINVENTED-TYPES   'sql\.(DB|Open|Conn)|http\.(Client|Get|Post)\{?|echo\.Context|log\.(Printf|Println)|fmt\.Print'
+# Layer boundaries are not a text pattern: the layer is in the file path, the import in its content.
+# Check 2 reads the real import graph with `go list`.
+s ERR-SWALLOWED      '_ = .*[Ee]rr|_, _ =|catch|recover\(\)'
+s ERR-NO-WRAP        'fmt\.Errorf\([^)]*%v[^)]*err'
+s LEAK-BODY-ROWS     '\.Do\(|\.Query\(|os\.Open\('
+s CONCURRENCY        'go func|make\(chan|sync\.(Mutex|RWMutex|WaitGroup|Map)|time\.(Sleep|Ticker)'
+s IDIOM-21A          'panic\(|os\.Exit|log\.Fatal|^func init\(\)|^var [a-z]'
+
+# --- SHOULD-FIX / NIT ---
+s BUS-CONTRACT       'Exchange|RoutingKey|QueueName|EventType|AutoAck'
+s IDIOM-21B          'make\(chan [^)]*, *[2-9]|interface\{\}|\.\(\*?[A-Za-z]'
+s NAMING-SUSPECTS    'type [A-Z][A-Za-z]*(Data|Info|Manager|Helper|Util|Handler2)|func (Get|Do|Process|Handle)[A-Z]'
+s TIME-AS-INT        '(Timeout|TTL|Interval|Delay|ExpiresIn) +(int|int64|string)'
+# shared:end evidence-sweep.sh
+cat $OUT
 ```

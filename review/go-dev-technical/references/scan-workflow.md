@@ -51,7 +51,7 @@ in the scan header, so the findings are reproducible.
 
 ```bash
 grep 'go-bricks' go.mod
-BRICKS=$(go env GOMODCACHE)/github.com/gaborage/go-bricks@$(grep go-bricks go.mod | awk '{print $2}')
+BRICKS=$(go list -m -f '{{.Dir}}' github.com/gaborage/go-bricks)
 ```
 
 ### Step 2 — Run all anti-pattern checks

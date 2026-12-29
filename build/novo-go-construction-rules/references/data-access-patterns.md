@@ -154,7 +154,10 @@ func (s *service) GetCardBIN(ctx context.Context, cardID string) (string, error)
 ```go
 // main.go — único lugar que importa ambos paquetes
 accountsMod := &accounts.Module{Cards: cardsMod.Service()}
-app.RegisterModules(cardsMod, accountsMod)   // proveedor primero
+// proveedor primero; RegisterModule devuelve error y hay que revisarlo
+for _, m := range []app.Module{cardsMod, accountsMod} {
+    if err := a.RegisterModule(m); err != nil { return err }
+}
 ```
 
 A side benefit worth stating: when the provider later adds or removes business methods the
@@ -267,26 +270,12 @@ it to the PR:
   `SetExpr("lease_until", qb.MustExpr("NOW() + (? * INTERVAL '1 second')"), secs)`. Prefer
   the vendor-aware `BuildCurrentTimestamp()` / `BuildUUIDGeneration()` over a hardcoded `SYSDATE`
   wherever the value — not the expression — is what you need.
-- **Joins, subqueries, grouping, paging and locking are all expressible** — `InnerJoinOn` /
-  `LeftJoinOn` / `RightJoinOn` / `CrossJoinOn` with `JoinFilter`, `Exists` / `NotExists` /
-  `InSubquery` / `SubqueryColumn`, `GroupBy` / `Having`, `Limit` / `Offset` / `Paginate` (which
-  replaces `ROWNUM` tricks), and `ForUpdate` / `ForUpdateNoWait`. Also `BuildUpsert`,
-  `Insert(...).Select(...)`, and `Prefix` / `Suffix` for `RETURNING` / `ON CONFLICT`. None of these
-  justifies raw SQL.
-- **The genuinely absent constructs — the accepted reasons to keep a `const` raw — are `UNION`,
-  `WITH` / CTE, and vendor optimizer hints** (re-derive against your pinned go-bricks with the
-  script below). Stored
-  procedures are also absent, but they are banned outright by review check 1d: a proc is a separate
-  blocker, never a justification.
-- **Re-derive the list instead of trusting this one** — the builder grows every release:
-  ```bash
-  GB=$(ls -d "$(go env GOMODCACHE)"/github.com/gaborage/go-bricks@* | sort -V | tail -1)
-  grep -hE '^\s+[A-Z][A-Za-z0-9]*\(' $GB/database/types/*.go | grep -v '^\s*//' | sed 's/^\s*//' | sort -u
-  ```
+- **Everything in the inventory at the end of this section is expressible**, so none of it justifies
+  raw SQL. Only its closed set of accepted reasons does.
 - **Verify empirically before classifying** a query as migratable: write a throwaway test that prints
   `ToSQL()` and confirm no value silently became a bind (e.g. a `RawExpression` struct as an arg).
   A paper audit of "migratable vs hard" is frequently wrong — the generated SQL is ground truth.
-- **The list above is the closed set of accepted reasons.** "The legacy Java had it as a string",
+- **The closed set of accepted reasons is in the inventory below.** "The legacy Java had it as a string",
   "it is faster to copy", "it is only one query" and "it is internal, not user input" are **not**
   reasons — the last one especially: today's internal caller is tomorrow's endpoint parameter.
   A construct not in that list and not demonstrated by `ToSQL()` means the builder can express it,
@@ -295,6 +284,49 @@ it to the PR:
   verified>` annotation** on the line above, and the phase's PR body repeats the list of raw
   queries with their reason. That is what the reviewer reads instead of re-deriving it (review
   check 18b), and what the rawQuery audit table of a future `scan` will consume.
+
+#### What the builder can express
+
+<!-- shared:begin sql-builder.md — edit shared/sql-builder.md, then run scripts/sync-shared.py -->
+**Derive the surface from the version the project uses, never from memory.** The builder grows
+with every release:
+
+```bash
+# Dir of the version in go.mod (honors `replace`), not the newest one in the module cache
+BRICKS=$(go list -m -f '{{.Dir}}' github.com/gaborage/go-bricks)
+grep -hE '^\s+[A-Z][A-Za-z0-9]*\(' "$BRICKS"/database/types/*.go | sed 's/^\s*//' | sort -u
+```
+
+Inventory as of **go-bricks v0.76.0**. A construct in this table never justifies raw SQL; `≥` marks
+the version that introduced it, so check `go.mod` before asking for it:
+
+| Construct | Builder API |
+|---|---|
+| Any join | `InnerJoinOn` · `LeftJoinOn` · `RightJoinOn` · `CrossJoinOn` · `JoinOn` + `JoinFilter` (`EqColumn`, `GtColumn`, `NotEqColumn`, …) |
+| Subqueries | `Exists` · `NotExists` · `InSubquery` · `SubqueryColumn(sub, alias)` |
+| Aggregation | `GroupBy` · `Having` (≥ v0.74 it accepts only a string, a `RawExpression` or a `Filter`; prefer `Having(f.Gt(…))`) |
+| Paging, `ROWNUM` tricks | `Limit` · `Offset` · `Paginate(limit, offset)` — limit and offset, not page and size |
+| Row locking | `ForUpdate` · `ForUpdateNoWait` · `ForUpdateSkipLocked` (≥ v0.74). On Oracle a lock with `Limit`/`Offset` fails `ToSQL()` (`ErrRowLockWithPagination`) |
+| Conditions | `Eq` `NotEq` `Gt` `Gte` `Lt` `Lte` `Between` `In` `NotIn` `Like` `Null` `NotNull` `Regex` `RegexI` `NotRegex` `NotRegexI` `JSONContains` `And` `Or` `Not` `Raw`. ≥ v0.76 a nil filter fails `ToSQL()` (`ErrPredicateRequired`): call `Where` only when there is one |
+| DB-side expression in `UPDATE SET` / `INSERT VALUES` / upsert (`SEQ.NEXTVAL`, `SYSDATE`, `NVL()`) | A `RawExpression` (`qb.Expr`/`MustExpr`) is **spliced inline**, no placeholder and no arg: `Set`, `SetMap`, `Values` (≥ v0.62), both `BuildUpsert` maps (≥ v0.72); `SetExpr(col, expr, args…)` (≥ v0.63) when the expression binds a value. Older versions bound it as a parameter |
+| Vendor timestamp / UUID | `BuildCurrentTimestamp()` · `BuildUUIDGeneration()` — vendor-aware, no hardcoded `SYSDATE` |
+| Upsert | `BuildUpsert(table, conflictCols, insertCols, updateCols)`; a partial unique index with `WithConflictPredicate(…)` (≥ v0.76) |
+| `INSERT … SELECT` | `Insert(...).Select(selectBuilder)` |
+| `WITH`, `RETURNING`, `ON CONFLICT` or a hint **on an INSERT** | `Prefix(sql, args…)` · `Suffix(sql, args…)` · `Options(…)` — INSERT only, and raw-SQL doors: they carry the annotation below |
+| Struct-driven writes | `InsertStruct` · `InsertFields` · `SetStruct` · `SetMap` · `Columns(structPtr)` · `AllFields` · `Col` / `Cols` |
+
+**The closed set of accepted reasons for raw SQL** (`database.Raw`), always parameterized:
+
+- `UNION`
+- `WITH` / CTE and vendor optimizer hints outside an INSERT
+- `RETURNING` on an UPDATE or DELETE
+
+Stored procedures are absent too, but review check 1d bans them outright: never a justification.
+
+**Every raw-SQL door carries `// SECURITY: Manual SQL review completed - <what was verified>`** on
+the line above: `f.Raw`, `jf.Raw`, `database.Raw`, `SetExpr`, a string `Having`, an INSERT's
+`Prefix` / `Suffix` / `Options`, and every `RawExpression` body (`qb.Expr`, `qb.MustExpr`, a literal).
+<!-- shared:end sql-builder.md -->
 
 ### 3. Centralize the exec/error boilerplate — go-bricks `database.Execute*` helpers
 

@@ -173,7 +173,7 @@ Written instructions alone are not enough to guarantee that every step runs, so 
 
 **Publish guard.** Each skill declares a `PreToolUse` hook (`hooks/pr-publish-guard.sh`) that forces a confirmation
 prompt, showing the literal command, for anything that publishes to GitHub: `gh pr create|comment|edit|close|review|merge`,
-thread replies, `resolveReviewThread`, non-GET `gh api` calls and `gh stack submit|sync|merge`. Read-only calls pass through.
+thread replies, `resolveReviewThread`, `gh api` calls that write (also when `gh` picks POST by itself) and `gh stack submit|sync|merge`. Read-only calls pass through.
 
 **Completion checklist.** Every skill ends by printing its mandatory steps together with the evidence for each.
 A step without evidence is reported as `NO EJECUTADO`; it is never omitted and never marked as done.
@@ -246,10 +246,24 @@ legacy/
 ├── novo-legacy-migration-context/    SKILL.md, hooks/
 └── novo-legacy-migration-endpoint/   SKILL.md, hooks/, assets/ (Plan de Desarrollo template and guide),
                                       references/ (per-subcommand detail, loaded on demand)
+shared/                               One source for what several skills carry, copied by scripts/sync-shared.py
 review/
 └── go-dev-technical/                 SKILL.md, hooks/, references/ (report template, glossary, scan workflow, pr-fix workflow);
                                       independent of migrations
 ```
+
+## Shared content
+
+What several skills carry has one source in [`shared/`](shared/README.md): the publish guard, the question
+protocol, the completion checklist, the go-bricks version check, the query builder inventory and the
+evidence sweep. Never edit the copy inside a skill (between `shared:begin` and `shared:end`): edit the source and run
+
+```bash
+scripts/sync-shared.py           # write the copies into the skills
+scripts/sync-shared.py --check   # verify that every copy matches its source
+```
+
+Construction rules that `/migrate` and `/build` read at run time stay in `novo-go-construction-rules`.
 
 ## Upstream watch
 
@@ -266,5 +280,6 @@ scripts/check-upstream.sh --mark   # record the current upstream HEAD as reviewe
 1. Branch from `main` using `feat/`, `fix/` or `docs/` and a short description.
 2. Keep each pull request to one concern; for larger changes use a stack (`gh stack`).
 3. Bump `metadata.version` in the `SKILL.md` you change (minor for a new capability, patch for a fix).
-4. Write the commit title as `type: description` (≤ 72 characters, lowercase, no ticket) and the PR description with a summary and a test plan.
-5. After merge, refresh your installed copy (see [Updating](#installation)) and verify in a new session.
+4. If you touched `shared/`, run `scripts/sync-shared.py` and bump every skill it updated.
+5. Write the commit title as `type: description` (≤ 72 characters, lowercase, no ticket) and the PR description with a summary and a test plan.
+6. After merge, refresh your installed copy (see [Updating](#installation)) and verify in a new session.
