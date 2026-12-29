@@ -13,17 +13,27 @@ go-bricks type names and status glyphs are never translated.
 |---|---|---|
 | Revisión PR #{number} — {title} | PR Review #{number} — {title} | heading |
 | Resultado | Result | heading |
-| ✅ Aprobar / 💬 Comentar / ⛔ Pedir cambios | ✅ Approve / 💬 Comment / ⛔ Request changes | valor |
+| ✅ Aprobado / ⛔ No aprobado / 💬 Comment | ✅ Approved / ⛔ Not approved / 💬 Comment | valor |
+| En GitHub | On GitHub | etiqueta |
+| Texto para enviar | Text to send | etiqueta |
+| Qué pedir | What to ask for | etiqueta |
+| Además, sin condicionar la aprobación | Also, not a condition for approval | etiqueta |
+| 🔴 Urgencia alta / 🟡 Urgencia media / 🟢 Urgencia baja | 🔴 High urgency / 🟡 Medium urgency / 🟢 Low urgency | etiqueta |
+| Revisado y aprobado. Gracias por el trabajo. | Reviewed and approved. Thank you for the work. | texto |
+| Revisado y aprobado. Gracias por atender los comentarios. | Reviewed and approved. Thank you for addressing the comments. | texto |
+| Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte. | Please upgrade go-bricks from v{current} to v{latest} in a separate PR. | texto |
+| Detalle técnico PR #{number} — {title} | Technical detail PR #{number} — {title} | heading |
 | ⛔ Bloquean el merge | ⛔ Block the merge | columna |
 | 🔧 Piden cambios | 🔧 Request changes | columna |
-| 💡 Nits (opcionales) | 💡 Nits (optional) | columna |
+| Nits cosméticos | Cosmetic nits | columna |
 | ⛔ Bloquea el merge | ⛔ Blocks the merge | heading |
 | 🔧 Pide cambios | 🔧 Requests changes | heading |
-| 💡 Nits — opcionales, no impiden aprobar | 💡 Nits — optional, they do not prevent approval | heading |
+| 💬 Comment — nits necesarios | 💬 Comment — necessary nits | heading |
+| Cosméticos (no van en el informe) | Cosmetic (not in the report) | texto |
+| Checklist de la revisión | Review checklist | heading |
 | Por qué bloquea | Why it blocks | etiqueta |
 | Nada bloquea el merge ✅ | Nothing blocks the merge ✅ | texto |
 | Nada que corregir ✅ | Nothing to fix ✅ | texto |
-| Acción en GitHub | Action on GitHub | etiqueta |
 | 🔒 Auditoría rawQuery / SQL | 🔒 rawQuery / SQL audit | heading |
 | 📌 Para el próximo commit | 📌 For the next commit | heading |
 | Verificación | Check | fila |
