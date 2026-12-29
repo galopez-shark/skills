@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.41.0"
+  version: "2.42.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -875,11 +875,12 @@ sweep once, write it to a file, and have every check read that file.** Only judg
 ```bash
 SCOPE="internal/ cmd/"          # review: narrow to the changed dirs · scan: the <path>
 OUT=/tmp/rv-sweep.txt; : > $OUT
+# shared:begin evidence-sweep.sh — edit shared/evidence-sweep.sh, then run scripts/sync-shared.py
 s(){ printf '\n##### %s\n' "$1" >> $OUT; shift; grep -rnE "$@" $SCOPE --include='*.go' 2>/dev/null | grep -v '_test\.go' >> $OUT || true; }
 
 # --- BLOCKERS first: fail fast on the things that must never merge ---
 s SQL-INJECTION      'fmt\.(Sprintf|Fprintf)\(.*(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)|"[^"]*(SELECT|WHERE)[^"]*" *\+|strings\.(Replace|ReplaceAll)\(.*(SELECT|WHERE)'
-s SQL-RAW-ESCAPE     'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{'
+s SQL-RAW-ESCAPE     'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{|(^|[^A-Za-z0-9_])(Prefix|Suffix|Options)\('
 s LOG-PCI            'recover\(\)|\.Interface\(|WithFields\(|Msgf\(.*%[vsq]|(pan|cvv|cvc|expir|cardToken|cardNumber)[A-Za-z_]* *[:=]'
 s CTX-DETACH         'context\.Background\(\)|context\.TODO\(\)|WithoutCancel\('
 s STORED-PROC        'CALL |EXECUTE |BEGIN.*END;|[a-z_]+\.[a-z_]+\.[a-z_]+\('
@@ -896,6 +897,7 @@ s BUS-CONTRACT       'Exchange|RoutingKey|QueueName|EventType|AutoAck'
 s IDIOM-21B          'make\(chan [^)]*, *[2-9]|interface\{\}|\.\(\*?[A-Za-z]'
 s NAMING-SUSPECTS    'type [A-Z][A-Za-z]*(Data|Info|Manager|Helper|Util|Handler2)|func (Get|Do|Process|Handle)[A-Z]'
 s TIME-AS-INT        '(Timeout|TTL|Interval|Delay|ExpiresIn) +(int|int64|string)'
+# shared:end evidence-sweep.sh
 
 wc -l $OUT && grep -c '^#####' $OUT   # one pass done; every check now reads $OUT
 ```
@@ -1044,42 +1046,48 @@ query := strings.ReplaceAll(tmpl, "{{status}}", status)
 
 #### 1b.1 What the builder can actually express — derive it, don't guess
 
-Most "the builder can't do this" claims are wrong, and the argument is unwinnable from
-memory. **Derive the surface from the installed go-bricks and quote it.** One command:
+Most "the builder can't do this" claims are wrong, and the argument is unwinnable from memory.
+
+<!-- shared:begin sql-builder.md — edit shared/sql-builder.md, then run scripts/sync-shared.py -->
+**Derive the surface from the version the project uses, never from memory.** The builder grows
+with every release:
 
 ```bash
-GB=$(ls -d "$(go env GOMODCACHE)"/github.com/gaborage/go-bricks@* | sort -V | tail -1)
-grep -hE '^\s+[A-Z][A-Za-z0-9]*\(' $GB/database/types/*.go | grep -v '^\s*//' | sed 's/^\s*//' | sort -u
+# Dir of the version in go.mod (honors `replace`), not the newest one in the module cache
+BRICKS=$(go list -m -f '{{.Dir}}' github.com/gaborage/go-bricks)
+grep -hE '^\s+[A-Z][A-Za-z0-9]*\(' "$BRICKS"/database/types/*.go | sed 's/^\s*//' | sort -u
 ```
 
-Inventory as of **v0.63.0** — treat it as a starting point and re-derive it, because the
-list grows with every release:
+Inventory as of **go-bricks v0.76.0**. A construct in this table never justifies raw SQL; `≥` marks
+the version that introduced it, so check `go.mod` before asking for it:
 
-| Construct | Builder API | So raw SQL is… |
-|---|---|---|
-| Any join | `InnerJoinOn` · `LeftJoinOn` · `RightJoinOn` · `CrossJoinOn` · `JoinOn` + `JoinFilter` (`EqColumn`, `GtColumn`, `NotEqColumn`, …) | **not justified** |
-| Subqueries | `Exists` · `NotExists` · `InSubquery` · `SubqueryColumn(sub, alias)` · `MustValidateSubquery` | **not justified** |
-| Aggregation | `GroupBy` · `Having` | **not justified** |
-| Paging, `ROWNUM` tricks | `Limit` · `Offset` · `Paginate(limit, offset)` | **not justified** |
-| Row locking | `ForUpdate` · `ForUpdateNoWait` | **not justified** |
-| Conditions | `Eq` `NotEq` `Gt` `Gte` `Lt` `Lte` `Between` `In` `NotIn` `Null` `NotNull` `Regex` `RegexI` `NotRegex` `NotRegexI` `And` `Or` `Not` `Raw` | **not justified** |
-| DB-side expression in `UPDATE SET` / `INSERT VALUES` / upsert | **go-bricks ≥ v0.62**: a `RawExpression` (`qb.Expr`/`MustExpr`) is **spliced inline** (no placeholder, no arg) in `Set`, `SetMap`, `Values` (≥ v0.62) and both `BuildUpsert` maps (≥ v0.72); `SetExpr(col, expr, args…)` (≥ v0.63) when the expression binds a value. Below those versions it was bound as a parameter — check `go.mod` | **not justified** on a version that splices it |
-| Vendor timestamp / UUID | `BuildCurrentTimestamp()` · `BuildUUIDGeneration()` — vendor-aware, no hardcoded `SYSDATE` | **not justified** |
-| Upsert | `BuildUpsert(table, conflictCols, insertCols, updateCols)` | **not justified** |
-| `INSERT … SELECT` | `Insert(...).Select(selectBuilder)` | **not justified** |
-| `RETURNING`, `ON CONFLICT`, insert options | `Prefix(sql, args…)` · `Suffix(sql, args…)` · `Options(...)` | **not justified** |
-| Case-insensitive LIKE | `BuildCaseInsensitiveLike(col, value)` | **not justified** |
-| Struct-driven writes | `SetStruct` · `SetMap` · `Columns(structPtr)` · `AllFields` · `Col` / `Cols` | **not justified** |
+| Construct | Builder API |
+|---|---|
+| Any join | `InnerJoinOn` · `LeftJoinOn` · `RightJoinOn` · `CrossJoinOn` · `JoinOn` + `JoinFilter` (`EqColumn`, `GtColumn`, `NotEqColumn`, …) |
+| Subqueries | `Exists` · `NotExists` · `InSubquery` · `SubqueryColumn(sub, alias)` |
+| Aggregation | `GroupBy` · `Having` (≥ v0.74 it accepts only a string, a `RawExpression` or a `Filter`; prefer `Having(f.Gt(…))`) |
+| Paging, `ROWNUM` tricks | `Limit` · `Offset` · `Paginate(limit, offset)` — limit and offset, not page and size |
+| Row locking | `ForUpdate` · `ForUpdateNoWait` · `ForUpdateSkipLocked` (≥ v0.74). On Oracle a lock with `Limit`/`Offset` fails `ToSQL()` (`ErrRowLockWithPagination`) |
+| Conditions | `Eq` `NotEq` `Gt` `Gte` `Lt` `Lte` `Between` `In` `NotIn` `Like` `Null` `NotNull` `Regex` `RegexI` `NotRegex` `NotRegexI` `JSONContains` `And` `Or` `Not` `Raw`. ≥ v0.76 a nil filter fails `ToSQL()` (`ErrPredicateRequired`): call `Where` only when there is one |
+| DB-side expression in `UPDATE SET` / `INSERT VALUES` / upsert (`SEQ.NEXTVAL`, `SYSDATE`, `NVL()`) | A `RawExpression` (`qb.Expr`/`MustExpr`) is **spliced inline**, no placeholder and no arg: `Set`, `SetMap`, `Values` (≥ v0.62), both `BuildUpsert` maps (≥ v0.72); `SetExpr(col, expr, args…)` (≥ v0.63) when the expression binds a value. Older versions bound it as a parameter |
+| Vendor timestamp / UUID | `BuildCurrentTimestamp()` · `BuildUUIDGeneration()` — vendor-aware, no hardcoded `SYSDATE` |
+| Upsert | `BuildUpsert(table, conflictCols, insertCols, updateCols)`; a partial unique index with `WithConflictPredicate(…)` (≥ v0.76) |
+| `INSERT … SELECT` | `Insert(...).Select(selectBuilder)` |
+| `WITH`, `RETURNING`, `ON CONFLICT` or a hint **on an INSERT** | `Prefix(sql, args…)` · `Suffix(sql, args…)` · `Options(…)` — INSERT only, and raw-SQL doors: they carry the annotation below |
+| Struct-driven writes | `InsertStruct` · `InsertFields` · `SetStruct` · `SetMap` · `Columns(structPtr)` · `AllFields` · `Col` / `Cols` |
 
-**Genuinely absent in v0.63.0** — the closed set of accepted reasons for a raw `const`:
+**The closed set of accepted reasons for raw SQL** (`database.Raw`), always parameterized:
 
-- `UNION`, `WITH` / CTE, and vendor optimizer hints
-- **Only on go-bricks < v0.62**: a DB-side **function or sequence in `INSERT VALUES` /
-  `UPDATE SET`** (`SEQ.NEXTVAL`, `SYSDATE`, `NVL()`, `||`) — those versions *bound* a
-  `RawExpression` in value positions. From v0.62 `Set(col, qb.MustExpr("SYSDATE"))` /
-  `Values(…, qb.MustExpr("SEQ.NEXTVAL"))` render inline, so this is no longer a reason
-- Stored procedures are absent too, but **check 1d bans them outright** — a proc is never a
-  justification, it is a separate blocker
+- `UNION`
+- `WITH` / CTE and vendor optimizer hints outside an INSERT
+- `RETURNING` on an UPDATE or DELETE
+
+Stored procedures are absent too, but review check 1d bans them outright: never a justification.
+
+**Every raw-SQL door carries `// SECURITY: Manual SQL review completed - <what was verified>`** on
+the line above: `f.Raw`, `jf.Raw`, `database.Raw`, `SetExpr`, a string `Having`, an INSERT's
+`Prefix` / `Suffix` / `Options`, and every `RawExpression` body (`qb.Expr`, `qb.MustExpr`, a literal).
+<!-- shared:end sql-builder.md -->
 
 Everything else goes through the builder, **including a `ROWNUM = 1` guard**
 (`f.Raw("ROWNUM = 1")` inside an otherwise-built query, or `Limit`/`Paginate`). And a
@@ -1091,7 +1099,7 @@ holdout is documented individually with the specific construct forcing it.
 1. Find the construct in the table. If it is there → **SHOULD-FIX**, with the exact method
    named in your finding. "Use `SetExpr` with `MustExpr`" is actionable; "use the builder"
    is not
-2. If it is `UNION` / `WITH` / a hint → justified. Verify it is **parameterized** and
+2. If it is in the closed set of accepted reasons → justified. Verify it is **parameterized** and
    **commented**, then mark it ✅ in the audit table
 3. If you cannot tell, ask for the `ToSQL()` output rather than guessing. The generated SQL
    is ground truth — and a `RawExpression` that silently became a bind parameter shows up
@@ -1119,8 +1127,8 @@ For each, compare against QueryBuilder capabilities (see decision tree below).
 #### Tier 3 — Missing `// SECURITY:` annotation (HIGH — treat as BLOCKER)
 
 go-bricks' Security First rule: **every** raw-SQL door — `f.Raw()`, `jf.Raw()`,
-`database.Raw()`, an UPDATE `SetExpr()`, a **string** predicate passed to `Having()`, and every
-`RawExpression` body (`qb.Expr()`, `qb.MustExpr()`, a `RawExpression{}` literal) — carries,
+`database.Raw()`, an UPDATE `SetExpr()`, a **string** predicate passed to `Having()`, an INSERT's
+`Prefix()` / `Suffix()` / `Options()`, and every `RawExpression` body (`qb.Expr()`, `qb.MustExpr()`, a `RawExpression{}` literal) — carries,
 on the line above (or above an enclosing dispatch when the property is uniform):
 
 ```go
@@ -1133,9 +1141,9 @@ trail. Run the framework's grep **on the diff** and check the line above each ad
 
 ```bash
 git diff origin/main...pr-<N> -U1 -- '*.go' ':(exclude)*_test.go' \
-  | grep -nE 'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{' -B1
+  | grep -nE 'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{|(^|[^A-Za-z0-9_])(Prefix|Suffix|Options)\(' -B1
 # repo-wide equivalent (what go-bricks itself runs):
-git grep -nE 'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{'
+git grep -nE 'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{|(^|[^A-Za-z0-9_])(Prefix|Suffix|Options)\('
 ```
 
 An added/modified hit with no `// SECURITY: Manual SQL review completed - …` above it =
@@ -1155,7 +1163,7 @@ stays a NIT.
 | JOINs | `InnerJoinOn()`, `LeftJoinOn()`, `RightJoinOn()` + `jf.EqColumn()`, `jf.Eq()` | `jf.Raw(condition, args...)` |
 | Complex expressions | `qb.Expr("COUNT(*)", "alias")`, `qb.MustExpr(...)` | — |
 | Table aliases | `dbtypes.MustTable(name).MustAs("alias")` | — |
-| Pagination | `Paginate(page, size)` | — |
+| Pagination | `Paginate(limit, offset)` | — |
 | Subqueries | `f.Exists(subquery)`, `f.InSubquery(col, subquery)` | — |
 | UNION / CTE | — (not supported) | `database.Raw(sql, args…)` + `database.Execute*`, positional binds |
 
@@ -1197,7 +1205,7 @@ rows, err := db.Query(ctx, sql, args...)
 ```
 
 **go-bricks QueryBuilder advantages:**
-- Vendor-aware: auto-handles placeholder differences (Oracle `:1`, Postgres `$1`, MySQL `?`)
+- Vendor-aware: auto-handles placeholder differences (Oracle `:1`, PostgreSQL `$1`)
 - Reserved word quoting: Oracle keywords like `NUMBER`, `DATE` auto-quoted
 - Composable: Filter, JoinFilter, OrderBy, Paginate, Subquery
 - No string formatting: values passed as separate args, never interpolated
@@ -1226,7 +1234,7 @@ Is the query expressible with QueryBuilder?
     ├── YES → f.Raw(condition, args...) or jf.Raw(condition, args...)
     │         ALL dynamic values as args (placeholders, never in SQL string)
     │         + comment: WHY builder can't express it
-    └── NO → Is it UNION/CTE/PL/SQL/DDL?
+    └── NO → Is it in the closed set of 1b.1 (UNION, CTE, hint…)?
         ├── YES → database.Raw(sql, args...) + database.Execute* — positional binds
         │         (Oracle :1..:n, PostgreSQL $1..$n), values only in args
         │         + // SECURITY: Manual SQL review completed - QueryBuilder does not support X
@@ -1682,7 +1690,8 @@ A single wrong character = an integration that never works.
       ones requeue
 - [ ] **Idempotent consumer**: AMQP is **at-least-once**, so redelivery is normal,
       not exceptional. The handler either wraps in `deps.Inbox.ProcessOnce` (with the
-      id from the `x-outbox-event-id` header via `outbox.EventIDFromHeaders`) or is provably
+      typed `messaging.DedupKey` it takes since v0.65: `meta.DedupKey()` in a typed consumer, or
+      `messaging.WireDedupKey(id)` over the id of `outbox.EventIDFromHeaders`) or is provably
       idempotent by construction. A consumer that inserts a row without an idempotency key
       WILL duplicate it
 - [ ] **No dual write**: publishing inside a DB transaction that may still roll back
@@ -2315,7 +2324,7 @@ aplicación (go-bricks no lo mapea nativamente) y está en la raíz; debe anidar
 go-bricks-owned section — if in doubt, grep the go-bricks `config` package for the
 key before flagging:
 ```bash
-BRICKS=$(go env GOMODCACHE)/github.com/gaborage/go-bricks@$(grep go-bricks go.mod | awk '{print $2}')
+BRICKS=$(go list -m -f '{{.Dir}}' github.com/gaborage/go-bricks)
 grep -rn 'koanf:"<key>"\|mapstructure:"<key>"' "$BRICKS/config"/*.go
 ```
 
@@ -3399,14 +3408,14 @@ framework's value — not to block, but to suggest better implementations.
 - Adding DB queries? → explore `database` package
 - Adding error responses? → explore `server` error types
 - Adding config? → explore `config` injection
-- Adding tests? → explore `mocks`, `fixtures`, `testutil`
+- Adding tests? → explore `testing/mocks`, `testing/fixtures`
 - Adding middleware? → explore `server` middleware
-- Adding crypto/JWE? → explore `cryptoutil`
+- Adding crypto/JWE? → explore `jose`
 
 **Step 2 — Read go-bricks source for that area**:
 ```bash
 # Find go-bricks module cache path
-BRICKS=$(go env GOMODCACHE)/github.com/gaborage/go-bricks@$(grep go-bricks go.mod | awk '{print $2}')
+BRICKS=$(go list -m -f '{{.Dir}}' github.com/gaborage/go-bricks)
 
 # List all exported types/functions in a package
 grep -rn "^func \|^type " $BRICKS/<package>/*.go | grep -v _test.go
@@ -3418,8 +3427,8 @@ grep -rn "^func \|^type " $BRICKS/httpclient/*.go | grep -v _test.go
 grep -rn "^func New.*Error\|^type .*Error" $BRICKS/server/*.go | grep -v _test.go
 
 # Example: what test helpers exist?
-grep -rn "^func \|^type " $BRICKS/mocks/*.go
-grep -rn "^func \|^type " $BRICKS/fixtures/*.go
+grep -rn "^func \|^type " $BRICKS/testing/mocks/*.go
+grep -rn "^func \|^type " $BRICKS/testing/fixtures/*.go
 ```
 
 **Step 3 — Compare with what the PR implements**:
@@ -3435,18 +3444,19 @@ For each piece of custom code in the PR, ask:
 
 | Code is doing... | go-bricks offers... | Where to check |
 |-------------------|---------------------|----------------|
-| Custom HTTP error wrapping | `httpclient.IsErrorType`, `httpclient.HTTPError`, `httpclient.NetworkError` | `$BRICKS/httpclient/errors.go` |
-| Manual retry loops | `httpclient` built-in retry with `MaxRetries` config | `$BRICKS/httpclient/config.go` |
-| Custom request building | `httpclient.Request` with Headers, Body, URL | `$BRICKS/httpclient/types.go` |
-| Manual JSON response | `server.NewResult`, `server.NewErrorResult` | `$BRICKS/server/result.go` |
+| Custom HTTP error wrapping | `httpclient.IsErrorType(err, httpclient.HTTPError)`; also `NetworkError`, `TimeoutError` | `$BRICKS/httpclient/errors.go` |
+| Manual retry loops | `httpclient` builder `WithRetries(maxRetries, delay)` | `$BRICKS/httpclient/client.go` |
+| Custom request building | `httpclient.Request` with Headers, Body, URL | `$BRICKS/httpclient/interface.go` |
+| Manual JSON response | `server.NewResult`, `Created`, `Accepted`, `NoContent`; errors as `server.IAPIError` | `$BRICKS/server/handler.go` |
 | Custom error codes | `server.NewBadRequestError`, `server.NewNotFoundError`, etc. | `$BRICKS/server/errors.go` |
 | Manual DB transaction | `database.Interface.Begin()`, `tx.Commit()`, `tx.Rollback()` | `$BRICKS/database/` |
-| Custom test DB setup | `mocks.MockDatabase`, `mocks.MockTx`, `fixtures.NewMockRows` | `$BRICKS/mocks/`, `$BRICKS/fixtures/` |
+| Custom test DB setup | `mocks.MockDatabase`, `mocks.MockTx`, `fixtures.NewMockRows` | `$BRICKS/testing/mocks/`, `$BRICKS/testing/fixtures/` |
 | Manual config reading | `config.InjectInto` with struct tags | `$BRICKS/config/` |
 | Custom logging setup | `logger.New`, `logger.Logger` interface | `$BRICKS/logger/` |
 | Manual context propagation | go-bricks `httpclient.Do` auto-propagates context | `$BRICKS/httpclient/client.go` |
-| Custom health check | `server.HealthCheck` handler | `$BRICKS/server/health.go` |
-| Custom middleware | `server.Middleware` interface | `$BRICKS/server/middleware.go` |
+| Custom health check | the framework's `/health` and `/ready` probes | `$BRICKS/app/` |
+| Custom middleware | `server.MiddlewareFunc` | `$BRICKS/server/handler.go` |
+| Home-made idempotency when publishing | `app.OutboxEvent.DedupKey` (≥ v0.76) | `$BRICKS/app/module.go` |
 | Raw SQL JOIN as const | `InnerJoinOn()`, `LeftJoinOn()` + `JoinFilter` (`jf.EqColumn()`, `jf.Eq()`) | `$BRICKS/database/types/interfaces.go` |
 | Raw SQL WHERE with complex conditions | `f.Raw(condition, args...)` with parameterized values | `$BRICKS/database/internal/builder/filter.go` |
 | Raw SQL expressions (COUNT, TO_CHAR, CASE) | `qb.Expr(sql, alias)`, `qb.MustExpr(sql, alias)` | `$BRICKS/database/types/expression.go` |
@@ -3459,7 +3469,7 @@ Use tag `[go-bricks-oportunidad]` (ES) / `[go-bricks-opportunity]` (EN):
 
 > `[go-bricks-oportunidad]` El PR implementa retry manual con `for` loop en
 > `client.go:45` — go-bricks `httpclient` ya tiene retry built-in configurable
-> vía `MaxRetries`. Usar la configuración nativa simplifica el código y garantiza
+> vía `WithRetries`. Usar la configuración nativa simplifica el código y garantiza
 > backoff exponencial.
 
 These are **NIT** (💬 Comment state, Step 0.5c) — the code works, it just doesn't use what go-bricks
@@ -3473,11 +3483,13 @@ framework *types* stay check 1 (BLOCKER).
 
 Before any review, verify go-bricks is on the latest version:
 ```bash
-# Current version in the project
-grep 'go-bricks' go.mod
-
-# Latest available (check go proxy)
-GOPROXY=https://proxy.golang.org go list -m -versions github.com/gaborage/go-bricks 2>/dev/null | awk '{print $NF}'
+# shared:begin go-bricks-latest.sh — edit shared/go-bricks-latest.sh, then run scripts/sync-shared.py
+# What the project uses (main, not the working branch)
+git fetch origin main -q && git show origin/main:go.mod | grep 'gaborage/go-bricks'
+# Latest stable release (pre-releases excluded)
+GOPROXY=https://proxy.golang.org go list -m -versions github.com/gaborage/go-bricks 2>/dev/null \
+  | tr ' ' '\n' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
+# shared:end go-bricks-latest.sh
 ```
 
 If the project is behind (main's version < latest stable), **always ask for the upgrade**, in every

@@ -15,7 +15,16 @@ publish = [
     r"\bgh\s+api\b.*(-X|--method)[ =]+(POST|PUT|PATCH|DELETE)\b",
     r"\bgh\s+stack\s+(submit|sync|merge)\b",
 ]
-if not any(re.search(p, cmd, re.S) for p in publish):
+# gh api switches to POST by itself when it gets fields and no explicit method.
+# graphql reads also send fields: only its mutations count, matched above.
+implicit_post = any(
+    re.match(r"\s+api\b", call)
+    and not re.match(r"\s+api\s+graphql\b", call)
+    and re.search(r"\s(-f|-F|--field|--raw-field|--input)\b", call)
+    and not re.search(r"\s(-X|--method)[ =]*GET\b", call)
+    for call in re.split(r"\bgh(?=\s)", cmd)[1:]
+)
+if not implicit_post and not any(re.search(p, cmd, re.S) for p in publish):
     sys.exit(0)
 print(json.dumps({"hookSpecificOutput": {
     "hookEventName": "PreToolUse",

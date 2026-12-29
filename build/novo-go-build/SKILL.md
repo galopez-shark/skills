@@ -4,7 +4,7 @@ description: "Builds something NEW in a Go service on go-bricks from a Jira tick
 license: MIT
 metadata:
   author: galopez-shark
-  version: "1.2.0"
+  version: "1.2.1"
   domain: engineering
   triggers: build, novo-go-build, /build, new feature, nuevo requerimiento, construir, build ticket, build doc, build status
   role: specialist
@@ -80,16 +80,19 @@ After printing, ask what the user wants to do next.
 
 ## Question protocol (applies to every question this skill asks)
 
+<!-- shared:begin question-protocol.md — edit shared/question-protocol.md, then run scripts/sync-shared.py -->
 Ask in **rounds**, not one long form:
-1. **Read before asking.** Anything answerable from the ticket, its links, the repo or the docs is
-   read, never asked. Ask only what only the user knows.
-2. **Frontier only.** A round holds every question whose prerequisites are already answered (max 4,
-   recommended option first). Never ask what depends on an answer you do not have yet.
+1. **Read before asking.** Anything answerable from the ticket and its links, `.migration-context.yaml`,
+   the legacy source, the repos or the docs is read, never asked. Ask only what only the user knows.
+2. **Frontier only.** A round holds every question whose prerequisites are already answered
+   (max 4, with a recommended option first). Never ask a question that depends on an answer you
+   do not have yet; it goes to the next round.
 3. **"I don't know" is an answer.** Record the item as `pendiente`, look it up if it can be read,
    and do not invent a value to move on.
-4. **Stop when the frontier is empty.** Print what was decided (one line per item) and ask for a
-   single confirmation before writing or publishing anything.
-5. **Do not re-ask** a decision already made in this session.
+4. **Stop when the frontier is empty.** Then print what was decided (one line per item) and ask
+   for a single confirmation before writing or publishing anything.
+5. **Do not re-ask** a decision the user already made in this session.
+<!-- shared:end question-protocol.md -->
 
 ---
 
@@ -252,10 +255,13 @@ Read-only. With no ticket, list `docs/builds/*.build-plan.yaml`; with one, show 
 
 ## Completion checklist (MANDATORY — print before finishing)
 
-Print every step this skill marks MANDATORY, each with its **evidence** (command run, file written,
-answer the user gave). A step with no evidence is `❌ NO EJECUTADO` — never omitted, never `✅`.
-Judging a step "redundant for this case" is the user's call: ask, do not drop it. Approving a plan is
-not approving anything that gets published or committed — those need the exact text/diff approved.
+<!-- shared:begin completion-checklist.md — edit shared/completion-checklist.md, then run scripts/sync-shared.py -->
+Before reporting done, print every step this skill marks MANDATORY/required/always, each with
+its **evidence** (command run, file written, answer the user gave). A step with no evidence
+is shown as `❌ NO EJECUTADO` — never omitted, never `✅`. Judging a step "redundant for this
+case" is the user's call: ask, do not drop it silently. Approving a plan is not approving
+anything that gets published or committed — those need the exact text/diff approved.
+<!-- shared:end completion-checklist.md -->
 
 | Step | Evidence |
 |---|---|

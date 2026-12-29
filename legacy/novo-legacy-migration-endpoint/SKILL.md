@@ -4,7 +4,7 @@ description: "Migrates a single legacy endpoint to Go using the context from nov
 license: MIT
 metadata:
   author: galopez-shark
-  version: "4.33.0"
+  version: "4.34.0"
   domain: migration
   triggers: migration-endpoint, migrate, novo-migrate, migrar endpoint, migrate endpoint, migrate list, migrate status, migrate roadmap, migrate scan, migrate scan-all, scan-all, audit, migrate migrate-ticket-plan, mtp, migrate migrate-doc-plan, mdp, migrate devplan, plan-dev, plandoc, docx plan de desarrollo
   role: specialist
@@ -277,7 +277,7 @@ Show phase-level detail for a specific endpoint. Accept endpoint by name, number
 │ External calls: card_issuer (SGC), payment_connector             │
 │ DB tables: CARDS, CARDS_TOKEN, CARD_STATUS_HISTORY               │
 │ Encryption: JWE request + response                               │
-│ go-bricks: server.HandlerContext, cryptoutil, httpclient.Client  │
+│ go-bricks: server.HandlerContext, jose (JWE), httpclient.Client  │
 ├──────────────────────────────────────────────────────────────────┤
 │ NOTES                                                            │
 │ - Shares card lookup with accounts module (cardutils.FindCard)   │
@@ -362,7 +362,7 @@ Show the full migration roadmap with recommended order and effort estimates.
 │                                                                                 │
 │ go-bricks COMPONENTS NEEDED                                                     │
 │ All waves: server.HandlerContext, database.Interface, logger.Logger              │
-│ Wave 2+: cryptoutil (JWE), httpclient.Client                                    │
+│ Wave 2+: jose (JWE/JWS), httpclient.Client                                       │
 │ Wave 3: db.Begin/tx.Commit (transactions), mocks.MockTx (tests)                 │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -392,7 +392,7 @@ this summary. If the file cannot be read, stop and tell the user.
 
 ## Subcommand: `/migrate verify-parity <endpoint>` (alias `simetria`)
 
-**MANDATORY:** when this subcommand runs, read `references/verify-parity.md` **in full** (158 lines) BEFORE
+**MANDATORY:** when this subcommand runs, read `references/verify-parity.md` **in full** BEFORE
 doing anything else — it holds every step and rule of the subcommand. Never run it from memory or
 from this summary. If the file cannot be read, stop and tell the user.
 
@@ -400,7 +400,7 @@ from this summary. If the file cannot be read, stop and tell the user.
 
 ## Subcommand: `/migrate parity-solve <endpoint> cases (<ids>)` (alias `solve-parity`)
 
-**MANDATORY:** when this subcommand runs, read `references/parity-solve.md` **in full** (56 lines) BEFORE
+**MANDATORY:** when this subcommand runs, read `references/parity-solve.md` **in full** BEFORE
 doing anything else — it holds every step and rule of the subcommand. Never run it from memory or
 from this summary. If the file cannot be read, stop and tell the user.
 
@@ -408,7 +408,7 @@ from this summary. If the file cannot be read, stop and tell the user.
 
 ## Subcommand: `/migrate usecases <endpoint>` (alias `casos`)
 
-**MANDATORY:** when this subcommand runs, read `references/usecases.md` **in full** (168 lines) BEFORE
+**MANDATORY:** when this subcommand runs, read `references/usecases.md` **in full** BEFORE
 doing anything else — it holds every step and rule of the subcommand. Never run it from memory or
 from this summary. If the file cannot be read, stop and tell the user.
 
@@ -417,9 +417,10 @@ from this summary. If the file cannot be read, stop and tell the user.
 
 ### Question protocol (shared by `mtp`, `mdp` and `usecases`)
 
+<!-- shared:begin question-protocol.md — edit shared/question-protocol.md, then run scripts/sync-shared.py -->
 Ask in **rounds**, not one long form:
-1. **Read before asking.** Anything answerable from `.migration-context.yaml`, the Java origin, the
-   Go repo or Jira is read, never asked. Ask only what only the user knows.
+1. **Read before asking.** Anything answerable from the ticket and its links, `.migration-context.yaml`,
+   the legacy source, the repos or the docs is read, never asked. Ask only what only the user knows.
 2. **Frontier only.** A round holds every question whose prerequisites are already answered
    (max 4, with a recommended option first). Never ask a question that depends on an answer you
    do not have yet; it goes to the next round.
@@ -428,10 +429,11 @@ Ask in **rounds**, not one long form:
 4. **Stop when the frontier is empty.** Then print what was decided (one line per item) and ask
    for a single confirmation before writing or publishing anything.
 5. **Do not re-ask** a decision the user already made in this session.
+<!-- shared:end question-protocol.md -->
 
 ## Subcommand: `/migrate migrate-ticket-plan <endpoint>` (alias `mtp`; legacy: `devplan`, `plan-dev`)
 
-**MANDATORY:** when this subcommand runs, read `references/migrate-ticket-plan.md` **in full** (257 lines) BEFORE
+**MANDATORY:** when this subcommand runs, read `references/migrate-ticket-plan.md` **in full** BEFORE
 doing anything else — it holds every step and rule of the subcommand. Never run it from memory or
 from this summary. If the file cannot be read, stop and tell the user.
 
@@ -439,7 +441,7 @@ from this summary. If the file cannot be read, stop and tell the user.
 
 ## Subcommand: `/migrate migrate-doc-plan <endpoint>` (alias `mdp`; legacy: `plandoc`, `plan-doc`, `docx`)
 
-**MANDATORY:** when this subcommand runs, read `references/migrate-doc-plan.md` **in full** (276 lines) BEFORE
+**MANDATORY:** when this subcommand runs, read `references/migrate-doc-plan.md` **in full** BEFORE
 doing anything else — it holds every step and rule of the subcommand. Never run it from memory or
 from this summary. If the file cannot be read, stop and tell the user.
 
@@ -501,7 +503,7 @@ outdated go-bricks.
 Before ANY code, grep go-bricks for:
 - `database.Interface`, `fixtures.NewMockRows`, `mocks.MockDatabase`
 - `server.HandlerContext`, `server.Result`, `server.IAPIError`
-- `httpclient.Client`, `cryptoutil.DecryptJWE`
+- `httpclient.Client`, `go-bricks/jose` (JWE/JWS)
 - `logger.Logger`, `deps.Config.InjectInto`
 - `mocks.MockTx` (if transactional)
 
@@ -577,7 +579,7 @@ QueryBuilder, transactions), read `~/.claude/skills/novo-go-construction-rules/r
 
 ## STEP 1 — Present Phase Roadmap (MANDATORY — show BEFORE any code)
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/phase-planning.md` **in full** (178 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/phase-planning.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -586,7 +588,7 @@ If it cannot be read, stop and tell the user.
 
 ## STEP 2 — Execute Phase by Phase (stacked by default, serial when it must be)
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/phase-execution.md` **in full** (358 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/phase-execution.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -595,7 +597,7 @@ If it cannot be read, stop and tell the user.
 
 ## Build to the review standard (shift-left)
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/build-to-review-standard.md` **in full** (73 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/build-to-review-standard.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -604,7 +606,7 @@ If it cannot be read, stop and tell the user.
 
 ## Implementation Rules
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/implementation-rules.md` **in full** (177 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/implementation-rules.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -613,7 +615,7 @@ If it cannot be read, stop and tell the user.
 
 ## Testing Patterns
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/testing-patterns.md` **in full** (58 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/testing-patterns.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -622,7 +624,7 @@ If it cannot be read, stop and tell the user.
 
 ## Handler Patterns
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/handler-patterns.md` **in full** (54 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/handler-patterns.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -641,7 +643,7 @@ If it cannot be read, stop and tell the user.
 
 ## SDLC — NovoPayment standard (org-wide alignment)
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/sdlc.md` **in full** (46 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/sdlc.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -650,7 +652,7 @@ If it cannot be read, stop and tell the user.
 
 ## PR Template
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/pr-template.md` **in full** (24 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/pr-template.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -659,7 +661,7 @@ If it cannot be read, stop and tell the user.
 
 ## Anti-Patterns
 
-**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/anti-patterns.md` **in full** (42 lines) at this
+**MANDATORY:** read `~/.claude/skills/novo-go-construction-rules/references/anti-patterns.md` **in full** at this
 point of the flow — it is the rule set of the `novo-go-construction-rules` skill (call the Skill tool with
 `novo-go-construction-rules` if the path is not readable). Never apply it from memory or from this summary.
 If it cannot be read, stop and tell the user.
@@ -668,11 +670,13 @@ If it cannot be read, stop and tell the user.
 
 ## Completion checklist (MANDATORY — print before finishing)
 
+<!-- shared:begin completion-checklist.md — edit shared/completion-checklist.md, then run scripts/sync-shared.py -->
 Before reporting done, print every step this skill marks MANDATORY/required/always, each with
 its **evidence** (command run, file written, answer the user gave). A step with no evidence
 is shown as `❌ NO EJECUTADO` — never omitted, never `✅`. Judging a step "redundant for this
 case" is the user's call: ask, do not drop it silently. Approving a plan is not approving
 anything that gets published or committed — those need the exact text/diff approved.
+<!-- shared:end completion-checklist.md -->
 
 ## Working if (how the user can tell the run went well)
 

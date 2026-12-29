@@ -10,11 +10,13 @@ never starts on an outdated go-bricks. Run it before proposing phases and print 
 roadmap's first line.
 
 ```bash
-# What main uses today
+# shared:begin go-bricks-latest.sh — edit shared/go-bricks-latest.sh, then run scripts/sync-shared.py
+# What the project uses (main, not the working branch)
 git fetch origin main -q && git show origin/main:go.mod | grep 'gaborage/go-bricks'
 # Latest stable release (pre-releases excluded)
 GOPROXY=https://proxy.golang.org go list -m -versions github.com/gaborage/go-bricks 2>/dev/null \
   | tr ' ' '\n' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
+# shared:end go-bricks-latest.sh
 ```
 
 Print `go-bricks: main vX · latest vY`, then:
@@ -43,7 +45,8 @@ Print `go-bricks: main vX · latest vY`, then:
 
 ### Phase limits (HARD RULES — ENFORCED AT ALL TIMES)
 
-- Max **400 new lines** and **10 files** per phase (implementation + tests combined) —
+- Max **400 new production lines** and **10 files** per phase. Test files count as files, but their
+  lines do not use the budget (see "Phase-level guardrails" in `build-to-review-standard.md`) —
   **measured against the branch's base**, not against `main` (see the Phase END line count)
 - **One branch per phase, one phase per PR.** The base is `main` in serial mode and the
   previous phase's branch when stacked — what is forbidden is *two concerns in one branch*,
@@ -202,7 +205,7 @@ List which go-bricks components will be used in each phase:
 go-bricks usage plan:
   Phase 1 (domain):     — (no go-bricks deps in domain)
   Phase 2 (repository): database.Interface, fixtures.NewMockRows, mocks.MockDatabase
-  Phase 3 (service):    httpclient.Client, logger.Logger, cryptoutil (if JWE)
+  Phase 3 (service):    httpclient.Client, logger.Logger, `jose` tag or the repo's helper (if JWE)
   Phase 4 (handler):    server.HandlerContext, server.IAPIError, app.Module
 ```
 

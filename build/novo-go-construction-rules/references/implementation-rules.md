@@ -17,7 +17,8 @@ Before writing ANY code in any phase:
 - HTTP server, routing, handler context → `server.*`
 - DB access, transactions → `database.Interface`, `db.Begin`
 - HTTP client for external calls → `httpclient.Client`
-- JWE encryption/decryption → `cryptoutil.*`
+- JWE/JWS → the `jose:"…"` struct tag (`go-bricks/jose`); `cryptoutil.*` is a project helper, not
+  go-bricks: use it only where the repo already has it
 - Logging → `logger.Logger` (zerolog-based)
 - Config injection → `deps.Config.InjectInto`
 - Module system → `app.Module` interface
