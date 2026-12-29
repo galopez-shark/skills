@@ -39,6 +39,9 @@ go-bricks type names and status glyphs are never translated.
 | Verificación | Check | fila |
 | **Base de evidencia (Phase 0)** | **Evidence base (Phase 0)** | fila |
 | Modernización (`go fix -diff`) | Modernization (`go fix -diff`) | fila |
+| Vulnerabilidades alcanzables (`govulncheck`) | Reachable vulnerabilities (`govulncheck`) | fila |
+| Impacto en llamadores y validaciones borradas | Impact on callers and removed guards | fila |
+| Hallazgos puestos a prueba (check 18a) | Findings put to the test (check 18a) | fila |
 | Sin tipos reinventados | No reinvented types | fila |
 | `// SECURITY: Manual SQL review completed` en cada door raw-SQL | `// SECURITY: Manual SQL review completed` on every raw-SQL door | fila |
 | Logs PCI (PAN/CVV/exp/token, `Principal`, panic por `%T`) | PCI-safe logs (PAN/CVV/exp/token, `Principal`, panic by `%T`) | fila |
