@@ -7,7 +7,7 @@ For a `LANG` other than EN, translate the Spanish column directly — do not tra
 English column (a relay through a third language drifts).
 
 Anything not listed here is prose: translate it naturally. Code, identifiers, paths,
-go-bricks type names and status glyphs are never translated.
+go-bricks type names and status glyphs are never translated. The `**En español:**` line stays in Spanish.
 
 | Español (canónico) | English | Dónde |
 |---|---|---|
@@ -19,8 +19,8 @@ go-bricks type names and status glyphs are never translated.
 | Qué pedir | What to ask for | etiqueta |
 | Además, sin condicionar la aprobación | Also, not a condition for approval | etiqueta |
 | 🔴 Urgencia alta / 🟡 Urgencia media / 🟢 Urgencia baja | 🔴 High urgency / 🟡 Medium urgency / 🟢 Low urgency | etiqueta |
-| Revisado y aprobado. Gracias por el trabajo. | Reviewed and approved. Thank you for the work. | texto |
-| Revisado y aprobado. Gracias por atender los comentarios. | Reviewed and approved. Thank you for addressing the comments. | texto |
+| @{autor}, revisado y aprobado. Gracias por el trabajo. | @{author}, reviewed and approved. Thank you for the work. | texto |
+| @{autor}, revisado y aprobado. Gracias por atender los comentarios. | @{author}, reviewed and approved. Thank you for addressing the comments. | texto |
 | Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte. | Please upgrade go-bricks from v{current} to v{latest} in a separate PR. | texto |
 | Detalle técnico PR #{number} — {title} | Technical detail PR #{number} — {title} | heading |
 | ⛔ Bloquean el merge | ⛔ Block the merge | columna |
