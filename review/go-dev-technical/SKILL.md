@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.39.0"
+  version: "2.40.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -35,7 +35,7 @@ Technical quality skill for Go services built on go-bricks. Four modes:
 
 ---
 
-## Mode — decide once, print it on the first line of the report
+## Mode — decide once, print it at the top of the technical evidence
 
 `review` and `pr-fix` work on **any Go PR**: new work, a fix, a refactor or a migration. Nothing
 in them requires a migration. Decide the mode once, before Phase 0, and print it:
@@ -62,7 +62,7 @@ cannot need it.
 | 1 | Resolve the PR ref (`git fetch origin refs/pull/<N>/head`) | seconds | A wrong branch means a wrong review. Never guess |
 | 2 | **Phase 0** — worktree, `build` / `vet` / `test -cover` / `golangci-lint` / `go fix` | minutes | The toolchain finds what reading cannot. Never opine on an uncompiled diff |
 | 2b | **Step 0.5b mergeability** — `git merge-tree` against the base, commits behind | seconds | A PR that conflicts cannot land, however clean its code. Catches stacked PRs whose parent was squash-merged |
-| 2c | **Step 0.5c open feedback** — unresolved review threads (CodeRabbit + humans), `CHANGES_REQUESTED` | seconds | Unclosed feedback means the PR is not ready. If any exists, the report opens with a ⛔ BLOQUEANTE block |
+| 2c | **Step 0.5c open feedback** — unresolved review threads (CodeRabbit + humans), `CHANGES_REQUESTED` | seconds | Unclosed feedback means the PR is not ready. If any exists, the result is No aprobado and they are the first points to ask for |
 | 2d | **Step 0.5d repo principles** — `CLAUDE.md`, `docs/SECURITY.md`, `PRODUCT.md`, `DESIGN.md` from the base branch | seconds | The repo's own decisions calibrate what is a defect; cited in findings, never waive the security floor |
 | 3 | **Step 0.6 triage** — what does the diff actually contain? | 5 s | Marks whole check families N/A *with a reason*, so nothing expensive runs pointlessly |
 | 4 | **Step 0.7 sweep** — one pass, all deterministic patterns → `/tmp/rv-sweep.txt` | one tree walk | Replaces ~83 separate greps. Every later check reads this file instead of re-scanning |
@@ -71,7 +71,7 @@ cannot need it.
 | 7 | **Phase 2** go-bricks (checks 1-10) + **Phase 3** correctness & naming (9, 11-16) | the bulk | Judgment work, now aimed by the sweep rather than searching blind |
 | 8 | **Phase 3b** design depth, DRY, Go idioms (19-21) | judgment | Runs on every review and scan. **No count, no finding** |
 | 9 | **Phase 4** go-bricks discovery · **Phase 5** scope & evidence (17-18) | minutes | What the PR could have used; then verify every finding carries `file:line` |
-| 10 | Write the report — read `references/report-template.md` **now**, not earlier | minutes | Loading the template before the findings exist only costs context |
+| 10 | Write the report and its technical evidence — read `references/report-template.md` **now**, not earlier | minutes | Loading the template before the findings exist only costs context |
 
 **Six rules that override anything below.** They are the ones that fail a review when broken:
 
@@ -84,9 +84,11 @@ cannot need it.
 6. **No silent skips.** Every subcommand ends by printing its checklist of mandatory steps with
    the evidence of each (review: Fast-path rows 1-10 and checks 1-26 as run/N-A-with-reason;
    scan: its phases; pr-fix: the table in `references/pr-fix-workflow.md`; queue: the table in `references/queue-workflow.md`). For review and scan,
-   the rows **report file overwritten**, **`code` launched** (command and its result) and
+   the rows **report and technical evidence overwritten**, **`code` launched** (command and its result) and
    **open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 7-9 print `⏭ OMITIDO (nivel quick)`. A step without
-   evidence is `❌ NO EJECUTADO`, never omitted and never `✅`. Anything published to GitHub
+   evidence is `❌ NO EJECUTADO`, never omitted and never `✅`. For `review` the checklist is printed at the end of
+   the **technical evidence file**, not in the report or the chat; any `❌ NO EJECUTADO` is named in the chat in one
+   line. Anything published to GitHub
    needs the user's approval of the **exact text** — approving a plan is not approving the text.
 
 **On-demand files** (never loaded until the step that needs them):
@@ -113,14 +115,14 @@ so a review can run on every PR without paying for the judgment work each time.
 Rules:
 - **Risk beats the flag.** If triage (Step 0.6) finds money-path code, SQL through `Raw`/`Expr`/`SetExpr`,
   card/PCI fields, a bus/messaging contract, or more than 400 changed lines, **run `full` anyway** and say
-  so on the first line: `Nivel: completo (pedido rápido, elevado por riesgo: <razón>)`. Size alone never
+  so at the top of the technical evidence: `Nivel: completo (pedido rápido, elevado por riesgo: <razón>)`. Size alone never
   lowers the level (see the anti-rationalization table).
 - A skipped row is printed `⏭ OMITIDO (nivel quick)` in the checklist — an explicit skip, not
   `❌ NO EJECUTADO`.
 - **`quick` never approves.** It cannot cover design, naming, spec or business errors, so its result is
-  💬 Comentar at best (`COMMENT`, with "sin bloqueadores en revisión rápida") or ⛔ Pedir cambios
-  (`REQUEST_CHANGES`) when it finds a blocker, never `APPROVE`. The report says which checks were not run.
-- The first line of the report states the level next to the mode.
+  💬 Comment at best, or ⛔ No aprobado when it finds something to request, never ✅ Aprobado. The technical
+  evidence says which checks were not run.
+- The top of the technical evidence states the level next to the mode.
 
 ---
 
@@ -144,7 +146,7 @@ Reviews a GitHub pull request for go-bricks compliance, security, and code quali
 - **Default language is Spanish (`ES`)** — if no `LANG` is provided, the entire
   report (headings, descriptions, fix suggestions, verdict) MUST be written in Spanish.
 - When `LANG=EN` is passed, write the report in English.
-- Section titles in the markdown template (### Resultado, ### ⛔ Bloquea el merge, ### 🔧 Pide cambios, ### 💡 Nits, etc.)
+- Section titles in the markdown template (### Resultado, Texto para enviar, Qué pedir, etc.)
   and the go-bricks gate table header labels MUST also be translated to the target language.
 - Code snippets, Go identifiers, and file paths are always in English (they are code).
 - `quick` or `full` (optional, default **`full`**) sets the depth; see **Review level** below.
@@ -256,7 +258,7 @@ SUBCOMANDOS
       Fase 0  Base de evidencia   build + vet + test -cover + golangci-lint + go fix
                                   worktree aislado, comparado contra origin/main
       Fase 0b Mergeabilidad       conflictos + hilos sin resolver (CodeRabbit/humanos):
-                                  si hay, el reporte abre con ⛔ BLOQUEANTE
+                                  si hay, el resultado es No aprobado
       Fase 1  NKH1                tamano, titulo, PCI/secretos, bump de version
       Fase 2  go-bricks           tipos reinventados, SQL safety, capas, BUS,
                                   patrones DB/handler, reuso, ubicacion de archivos
@@ -270,8 +272,12 @@ SUBCOMANDOS
       Nivel: full (default) o quick (CI / bajo riesgo: toolchain, mergeabilidad, hilos,
              NKH1 y bloqueantes). quick nunca aprueba; el riesgo (dinero, SQL Raw, PCI, bus,
              >400 lineas) lo eleva a full.
-      Salida: <tmp>/pr-<N>-review.md  (markdown pegable en el PR). SIEMPRE se sobrescribe
-              en cada corrida y SIEMPRE se lanza `code "<ruta>"` para abrirlo.
+      Resultado: Aprobado, No aprobado o Comment (nits necesarios, con urgencia alta /
+             media / baja), cada uno con el texto literal para enviar. Si hay go-bricks
+             mas nuevo, el texto pide actualizar, tambien en Aprobado.
+      Salida: <tmp>/pr-<N>-review.md          (informe: resultado y textos)
+              <tmp>/pr-<N>-review-tecnico.md  (evidencia tecnica). SIEMPRE se sobrescriben
+              en cada corrida y SIEMPRE se lanza `code "<ruta>"` para abrir el informe.
 
   /go-dev-technical scan <path> [LANG]
       Auditoria del codigo existente + ROADMAP de remediacion ejecutable.
@@ -331,7 +337,7 @@ REGLAS DURAS
   - Lo que no se pudo verificar es (warn) NO VERIFICADO, nunca (ok).
   - Paridad legacy gana sobre estetica SOLO en modo Migracion: un nombre que replica
     el contrato Java se respeta y se documenta, no se reporta. Modo (Migracion /
-    Build / Estandar) se decide una vez y va en la primera linea del reporte.
+    Build / Estandar) se decide una vez y va al inicio de la evidencia tecnica.
   - Fase 3b sin numeros no existe: un hallazgo de diseno sin conteo de sitios /
     autoridades / evidencia de costo en git es opinion, y no se emite.
   - "Duplication is far cheaper than the wrong abstraction": duplicacion chica y
@@ -703,8 +709,8 @@ Paginate while `hasNextPage`. Count the threads with `isResolved: false`, split 
 counts (say it is outdated: the line moved, but nobody closed or answered it).
 
 - **Any unresolved thread, or `mergeable: CONFLICTING` / `CONFLICT` lines from Step 0.5b →
-  BLOCKER.** The review report opens with this block, before any other finding, in this exact
-  shape (translate with `LANG`):
+  BLOCKER.** In the report they are the first points of `Qué pedir`, each with its literal text. The technical
+  evidence opens with this block, before any other finding, in this exact shape (translate with `LANG`):
 
   > ⛔ **BLOQUEANTE — el PR no puede mergearse todavía**
   > - Conflictos con `{base}`: {n archivos | ninguno}
@@ -719,63 +725,83 @@ counts (say it is outdated: the line moved, but nobody closed or answered it).
     itself.** GitHub never clears `CHANGES_REQUESTED` on its own (commits and resolved threads do not
     clear it; only a new APPROVE or a dismissal does), so a stale state with the work done is
     expected. Run check **18c** on every item of that review against the PR head and decide:
-    - Every item ✅ Atendido / 🔁 Justificado, no new blocker, no open threads, no conflicts →
-      **result ✅ Aprobar**, and the `Acción en GitHub` line (at the top) says
-      `APPROVE — es lo que cierra el CHANGES_REQUESTED anterior.`
-    - Any item 🟡 / ❌ / ⚠️ / 🆕 → the result stays ⛔ Pedir cambios with those items as findings at their
+    - Every item ✅ Atendido / 🔁 Justificado, no new blocker, no open threads, no conflicts → the state comes
+      from the table below, normally **✅ Aprobado**; the technical evidence notes that this approval is what closes the earlier
+      `CHANGES_REQUESTED`.
+    - Any item 🟡 / ❌ / ⚠️ / 🆕 → the result stays ⛔ No aprobado with those items as findings at their
       original severity; the action is `REQUEST_CHANGES`.
     - Never leave the result ⛔ "por proceso" when 18c says everything was addressed.
 - Zero unresolved threads and no conflicts → one line `✅ Sin conflictos ni hilos abiertos`.
-- `gh` cannot read threads → ⚠️ `NO VERIFICADO`, **never ✅**; the report says so at the top.
+- `gh` cannot read threads → ⚠️ `NO VERIFICADO`, **never ✅**; it is a pending verification (see the table).
 
-**Result — one table, always the same** (printed at the TOP of the report, with the recommended GitHub
-event; the skill recommends it, the user submits):
+**Result — three states, one table, always the same.** Take the first row that matches. The skill recommends the
+GitHub action; the user submits it:
 
-| Findings | Result | Event |
+| Findings | State | En GitHub |
 |---|---|---|
-| ≥1 BLOCKER (conflicts, unresolved threads and someone else's `CHANGES_REQUESTED` included) | ⛔ Pedir cambios | `REQUEST_CHANGES` |
-| 0 BLOCKER, ≥1 SHOULD-FIX not addressed | ⛔ Pedir cambios | `REQUEST_CHANGES` |
-| 0 BLOCKER, 0 SHOULD-FIX, something `NO VERIFICADO` or `quick` level | 💬 Comentar | `COMMENT` |
-| 0 BLOCKER, 0 SHOULD-FIX (with or without NITs) | ✅ Aprobar | `APPROVE` |
+| ≥1 BLOCKER (conflicts, unresolved threads and someone else's `CHANGES_REQUESTED` included) | ⛔ No aprobado | Request changes |
+| ≥1 SHOULD-FIX not addressed | ⛔ No aprobado | Request changes |
+| A check that could hide a BLOCKER or SHOULD-FIX is `NO VERIFICADO`, or `quick` level | 💬 Comment | Comment |
+| ≥1 **necessary** NIT (below) | 💬 Comment | Comment |
+| None of the above (cosmetic NITs or a pending go-bricks upgrade do not count) | ✅ Aprobado | Approve |
 
-**Message for the author (MANDATORY, ≤ 300 characters).** Right under the `Acción en GitHub` line the
-report carries one short, friendly message the user can paste as the body of the GitHub review. It tells
-the developer whether everything is fine or what to look at.
+**Necessary NITs and their urgency.** Necessary = leaving it has a consequence that can be named in one sentence
+(a misleading name, an error that will be hard to diagnose, custom code that go-bricks already provides). Purely
+cosmetic ones (spelling, order, batched idioms, being a few commits behind with a clean merge) stay in the
+technical evidence and never change the state. Each necessary one carries an **urgency by how critical it is**:
 
-Rules:
-- **At most 300 characters**, spaces included. Count them (for example `python3 -c 'print(len("…"))'`) and
-  shorten if over; print the count after the message, outside it (`(189/300)`). Never truncate mid-word.
-- **Plain text**: no headings, tables, lists or code fences; inline `file:line` is fine. At most one emoji.
-- **By result:**
-  - ✅ Aprobar → thank them, say nothing blocks the merge, and — if there are nits — say they are **left as
-    comments, optional** (how many, and the go-bricks upgrade if present). Nits are delivered as comments,
-    never as a request for changes.
-  - ⛔ Pedir cambios → ask them to look at what follows: open with *"por favor revisa lo que te dejo a
-    continuación"* (English: *"please review what I'm leaving below"*), then the **count** and the **one or
-    two main points** in plain words with `file:line`; the detailed comments and the proposed fix come below,
-    and they can ping for a re-review.
-  - 💬 Comentar → say what was **not** covered or verified and why it is not an approval, and what would
-    complete it (the full review, a missing check).
-  - Re-review that closes an earlier `CHANGES_REQUESTED` → thank them for the fixes.
-- **Tone:** collaborative, specific, never blaming ("should have", "again"). One next step, not a list.
-- **Friendly closing, only when it is true.** End with the team's sign-off — **`LGTM, champion!`** (one
-  emoji allowed, e.g. 🏆) — in these cases, and never otherwise:
-  - ✅ Aprobar → `…listo para mergear. LGTM, champion! 🏆`
-  - ⛔ Pedir cambios, and **everything else you reviewed is clean** (the points listed are the only things
-    pending) → `…de resto, LGTM, champion!` — it tells the author the rest is fine.
-  - 💬 Comentar → `…de lo que revisé, LGTM.` (no "champion": it was not a full approval).
-  Do not use it when other open concerns remain beyond the points named, or when something is `NO VERIFICADO`
-  in a way that matters; a sign-off the report does not back up is worse than none. In English: `Otherwise
-  LGTM, champion!`. The closing counts toward the 300 characters.
-- **Language** follows `LANG` (default Spanish). Same safety rules as any written channel: never include a PAN,
-  account number, expiry, CVV, password, key or token, even masked examples from test data.
-- It summarizes the result; it does not repeat the findings. The detail stays in the report.
+| Urgency | When | The text asks for it |
+|---|---|---|
+| 🔴 Alta | It will cause a real problem if it stays, e.g. a business error support cannot tell apart | before the next release |
+| 🟡 Media | It makes the next change harder or riskier: misleading name, reimplemented helper, mutated argument | in the next PR that touches the file |
+| 🟢 Baja | A real improvement with no near-term effect, e.g. moving a type to the file it belongs to | when convenient |
 
-NITs never change the result: a PR with only NITs is approved, so a NIT-only review is never sent as
-`REQUEST_CHANGES` (that would block the merge for no reason and leave the next re-review stuck).
+**Urgency never hides a defect.** If it can lose or duplicate money, expose card data or secrets, allow SQL
+injection, break a contract or corrupt data **in this PR**, it is a BLOCKER or SHOULD-FIX and the state is
+⛔ No aprobado, never 💬 Comment.
+
+**go-bricks upgrade.** The framework must be on its latest version, so while a newer one exists the report asks for
+the upgrade **in every state**, and it never changes the state: a PR can be ✅ Aprobado and ask for it. The text is
+`Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte.` In ✅ Aprobado it closes the text to send; in the other two it is the last point. If the newer
+version fixes a vulnerability or bug that affects this service, add `, antes del próximo pase`.
+
+**Literal texts (MANDATORY).** Every state gives the exact words to send, ready to copy. The report carries no
+technical explanation around them; the why, the code and the evidence live in the technical evidence file.
+
+- **✅ Aprobado** → a discreet, professional OK, nothing else. Use these texts as they are:
+  - `Revisado y aprobado. Gracias por el trabajo.`
+  - Re-review that closes an earlier `CHANGES_REQUESTED`: `Revisado y aprobado. Gracias por atender los comentarios.`
+  - Plus the go-bricks upgrade sentence when it applies.
+  Never say what was checked or why it passes. No emoji, no sign-off slogans.
+- **⛔ No aprobado** and **💬 Comment** → two levels:
+  - `Texto para enviar`: the body of the GitHub review. **≤ 300 characters**, spaces included; count them (for
+    example `python3 -c 'print(len("…"))'`) and shorten if over, never truncating mid-word. Examples:
+    - No aprobado (how many points, the main one in plain words, ping to review again):
+      `Gracias por el trabajo. Antes de aprobar necesito que atiendas 2 puntos; el principal es la consulta de client.go:30. Dejo el detalle de cada uno. Avísame cuando estén y lo reviso de nuevo.`
+    - Comment with nits (they are not a condition; name the most urgent):
+      `Gracias por el trabajo. No encontré nada que impida avanzar. Dejo 2 comentarios; el más urgente es el error de tarjeta bloqueada en pin.go:88. Cuéntame cómo prefieres atenderlos.`
+    - Comment with a pending verification:
+      `Gracias por el trabajo. Aún no puedo aprobar porque me falta una verificación; dejo abajo lo que necesito para completarla.`
+    - Comment from a clean `quick`:
+      `Gracias por el trabajo. En la primera revisión no encontré pendientes. Falta la revisión completa antes de aprobar.`
+  - `Qué pedir`: **one literal text per point**, one or two sentences: what is needed and where, stated so the
+    author knows when it is done. In 💬 Comment each nit shows its urgency and says by when. Examples:
+    - `Por favor, pasa el número de cuenta como parámetro en la consulta de client.go:30, en lugar de concatenarlo.`
+    - `Por favor, devuelve un error propio para tarjeta bloqueada en pin.go:88, antes del próximo pase.`
+    - `Por favor, comparte el resultado de los tests del módulo accounts; no pude ejecutarlos y los necesito para aprobar.`
+    When the missing step is ours (a clean `quick`), there is nothing to ask the author: omit `Qué pedir` (unless the go-bricks upgrade applies).
+  - In ⛔ No aprobado, necessary NITs and the go-bricks upgrade go last, under `Además, sin condicionar la
+    aprobación`, so the author can tell them from what is required.
+- **Re-review in 💬 Comment while our `CHANGES_REQUESTED` stands** → a GitHub comment does not clear it. Add under
+  `En GitHub`: `Tu solicitud de cambios anterior sigue activa. Si aceptas dejar estos puntos para después, usa
+  Approve con el mismo texto.` Not when something is `NO VERIFICADO`.
+- **Every text**: plain text, no headings, tables or emoji; inline `file:line` is fine. Polite and direct, never
+  blaming ("should have", "again"), no check numbers or internal labels (BLOCKER, SHOULD-FIX, NIT). Language
+  follows `LANG` (default Spanish). Never include a PAN, account number, expiry, CVV, password, key or token,
+  even masked examples from test data.
 
 This blocker does not replace the code findings: still run the rest of the review and report
-them below the block. The result cannot be ✅ Aprobar while this block is present.
+them below the block in the technical evidence. The result cannot be ✅ Aprobado while this block is present.
 
 ### Step 0.5d — Repo principles (read before judging)
 
@@ -2146,15 +2172,16 @@ Rules for the table:
 
 **Ruteo de los hallazgos de nombres (IMPORTANTE)**: cuando la tabla tenga
 **al menos una fila real** de renombrado (algo distinto de la fila "todas las
-convenciones seguidas ✅"), esos hallazgos deben aparecer **también en la sección
-`💡 Nits`** como un ítem de **sugerencia** — no quedarse enterrados en el
-`<details>`. La redacción es de recomendación, no de bloqueo: *"seguir una
+convenciones seguidas ✅"), los que **confunden al lector** deben aparecer **también en la
+sección `💬 Comment`** como un ítem de **sugerencia** con su urgencia — no quedarse
+enterrados en el `<details>`; los puramente cosméticos se quedan en la tabla. La redacción es de recomendación, no de bloqueo: *"seguir una
 nomenclatura más clara y diciente"*, con la propuesta concreta. El `<details>` con
 la tabla completa se mantiene como el registro del barrido (incluye la verificación
-y los renombres masivos diferidos); la sección `💡 Nits` lleva el resumen
+y los renombres masivos diferidos); la sección `💬 Comment` lleva el resumen
 accionable para que el autor lo vea sin expandir nada.
 
-Formato del ítem en `💡 Nits` — cada hallazgo lleva su **propuesta como
+Formato del ítem en `💬 Comment` de la evidencia técnica (en el informe va solo su texto
+literal y, si es de una línea, el `suggestion`) — cada hallazgo lleva su **propuesta como
 bloque `suggestion` de GitHub**, para que al pegarlo como comentario inline salga el
 botón *"Apply suggestion"* y el autor lo aplique con un click:
 
@@ -2182,7 +2209,7 @@ Reglas del bloque `suggestion`:
 
 Los nombres cuyo impacto **excede el estilo** — un nombre que **miente** sobre lo que
 el valor contiene, o una inconsistencia de léxico que se va a propagar a los próximos
-PRs — van en `🔧 Pide cambios` (no en Nits), con el fraseo reforzado (no como mera
+PRs — van en `🔧 Pide cambios` (no en Comment), con el fraseo reforzado (no como mera
 sugerencia estética), con el mismo formato de propuesta:
 
 > `[naming]` `external/processingcore.go:41` — el campo `HoldResponseCode` recibe el
@@ -2196,7 +2223,7 @@ everything passes (with a "todas las convenciones seguidas ✅" row). When it
 passes, list in one line what you actually checked — receivers, `ctx` first,
 `error` last, acronyms, stuttering, aliases — so the author knows it wasn't skipped.
 When it does NOT pass, the `<details>` table still carries every row, **and** each
-real finding is surfaced up in `💡 Nits` as a `[naming]` suggestion (or in `🔧 Pide cambios`
+finding that misleads the reader is surfaced up in `💬 Comment` as a `[naming]` suggestion (or in `🔧 Pide cambios`
 when the name lies or the lexicon drifts) per the routing rule above.
 
 #### 9b. Function & method signature design (SHOULD-FIX)
@@ -3422,8 +3449,8 @@ Use tag `[go-bricks-oportunidad]` (ES) / `[go-bricks-opportunity]` (EN):
 > vía `MaxRetries`. Usar la configuración nativa simplifica el código y garantiza
 > backoff exponencial.
 
-These are **NIT** (💡 Nits, delivered as comments) — the code works, it just doesn't use what go-bricks
-already provides instead of reinventing it. They never change the result. Every finding needs evidence: the
+These are **NIT** (💬 Comment state, Step 0.5c) — the code works, it just doesn't use what go-bricks
+already provides instead of reinventing it. They never request changes. Every finding needs evidence: the
 exported go-bricks function/type that already does it, in the project's version (`file:line` of the custom
 code + the go-bricks symbol). Exception: if the custom implementation has a bug that go-bricks' version
 doesn't (e.g. missing backoff, no jitter), raise it to **SHOULD-FIX** — the fix is "use go-bricks". Reinvented
@@ -3440,10 +3467,10 @@ grep 'go-bricks' go.mod
 GOPROXY=https://proxy.golang.org go list -m -versions github.com/gaborage/go-bricks 2>/dev/null | awk '{print $NF}'
 ```
 
-If the project is behind (main's version < latest stable), **always report it as a NIT** in the
-"💡 Nits" section: `go-bricks v{current} → v{latest}`, with the advice to upgrade in a separate PR. It is
+If the project is behind (main's version < latest stable), **always ask for the upgrade**, in every
+state (✅ Aprobado included; literal text in Step 0.5c): `go-bricks v{current} → v{latest}`, with the advice to upgrade in a separate PR. It is
 reported on every review while a newer version exists, never silently dropped, and never a blocker or a
-should-fix on its own: a version bump alone does not change the result. (Building *new* work on an old
+should-fix on its own: a version bump alone does not change the state. (Building *new* work on an old
 version is a different rule: `novo-go-construction-rules`, Step 0, makes the upgrade Phase 0.) Latest
 unreadable → `⚠️ NO VERIFICADO`.
 
@@ -3617,8 +3644,9 @@ to fix — say that too.
 
 ## Reporting — Markdown output file (in a MACHINE temp dir, never the repo)
 
-The final report MUST be written to a `.md` file so the user can open it and
-copy-paste the contents into a GitHub PR comment. **The file goes in a temporary
+A review writes **two** `.md` files: the **report** (`pr-{PR_NUMBER}-review.md`: the state and its
+literal texts) and its **technical evidence** (`pr-{PR_NUMBER}-review-tecnico.md`: findings with code and fix, tables,
+checklist). The user copies the texts of the report into GitHub. **Both files go in a temporary
 directory ON THE MACHINE — NEVER inside the reviewed repository** (not `docs/reviews/`,
 not anywhere under the repo working tree), so it can never be accidentally committed
 and never pollutes the repo's git status.
@@ -3630,7 +3658,8 @@ Target path (in order of preference):
 
 **Steps** (every execution, no exceptions — a re-run of the same PR included):
 1. Resolve the temp dir (scratchpad if available, else `$TMPDIR`/`/tmp`).
-2. **Always OVERWRITE** `<tempdir>/pr-{PR_NUMBER}-review.md` with the full GFM report of THIS run.
+2. **Always OVERWRITE** `<tempdir>/pr-{PR_NUMBER}-review.md` with the report of THIS run, and
+   `<tempdir>/pr-{PR_NUMBER}-review-tecnico.md` with its technical evidence.
    When a run covers PRs of **more than one repo** (`queue all`), the name is `pr-{repo}-{PR_NUMBER}-review.md`
    so reports of different repos never overwrite each other; it is still fixed and always overwritten.
    The file name is fixed: never append, never merge with the previous report, never create a
@@ -3644,6 +3673,9 @@ Target path (in order of preference):
 4. The chat response **MUST ALWAYS include the open command verbatim** — `code "<abs-path>"` — plus
    a clickable `file://<abs-path>` markdown link, so the user can open it in one click even when
    the command failed. Never leave only the bare path.
+5. **The chat response is the report itself**: the state and its literal texts, with the same words as
+   the file, then the open command and one line with the path of the technical evidence. Do not summarize the
+   findings, the checks or the reasoning; the user asks for them if they want them.
 
 **Never** write review files inside the reviewed repo, and never `git add`/commit
 them. (This is distinct from PR *description* text, which is delivered inline in
@@ -3661,22 +3693,22 @@ go-bricks type names stay in English (they are code).
 
 ### The report template lives in `references/`
 
-The full GFM template — header, the four finding sections, the rawQuery audit table, the
-45-row validation table, and the naming / design tables — is in
+Both templates — the short report (one variant per state) and the technical evidence (finding sections, rawQuery
+audit table, validation table, naming / design tables, checklist) — are in
 **[`references/report-template.md`](references/report-template.md)**. Read it **when you are
 ready to write the report**, not before: nothing in Phases 0-5 depends on it, and loading it
 early only costs context.
 
 There is **one** template, written in Spanish. For `LANG=EN` or any other language,
 translate its labels with **[`references/report-glossary.md`](references/report-glossary.md)**
-(48 label pairs) and write the prose in the target language.
+(67 label pairs) and write the prose in the target language.
 
 Why one and not one per language: two hand-synced templates are exactly the check 20b
 violation this skill reports in other people's code — parallel structures with nothing
 validating that they stay in sync. It had already drifted: three edits in a single session
 each had to be applied twice.
 
-GFM rules the template obeys (they matter — the output is pasted into a PR comment):
+GFM rules the template obeys (they matter — the output is pasted into GitHub):
 `##` for top sections, `###` for sub-findings, `<details><summary>` to collapse the verbose
 tables, task lists for actionable items, fenced blocks with a language hint, a header
 separator row on every table, no raw HTML beyond `<details>`/`<summary>`/`<br>`, and a
@@ -3723,7 +3755,8 @@ do not let the skill drift into folklore.
 
 ## Working if (how the user can tell the run went well)
 
-- The toolchain evidence (build, vet, test with coverage, lint) is in the report before any finding.
+- The report says Aprobado, No aprobado or Comment, with the literal texts to send and no technical explanation.
+- The toolchain evidence (build, vet, test with coverage, lint) is in the technical evidence before any finding.
 - Every finding has `file:line`, the rule it breaks and a concrete replacement; BLOCKERs were verified.
 - `pr-fix`: the health check ran first, fixes went in a separate commit (no amend, no force-push),
   and every publish was confirmed with the exact text.

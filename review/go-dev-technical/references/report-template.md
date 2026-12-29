@@ -13,48 +13,121 @@ other `LANG`, translate the **labels** with the glossary in
 this skill's own check 20b — and it already cost real drift: three separate edits in one
 session had to be applied twice, once per copy.
 
-What is translated: headings, row labels, descriptions, fix explanations, the verdict line.
+What is translated: headings, row labels, descriptions, fix explanations, the verdict line and the literal texts.
 What is **not**: code snippets, Go identifiers, file paths, go-bricks type names, and the
-emoji/status glyphs (✅ ❌ ⚠️ 🔧 💡 🔒 📌 📁 📋 🧱 📊 📝) — those are stable across languages.
+emoji/status glyphs (✅ ❌ ⚠️ ⛔ 🔧 💬 🔴 🟡 🟢 🔒 📌 📁 📋 🧱 📊 📝) — those are stable across languages.
 
 
-The entire output is ONE markdown block the user can copy-paste into a GitHub
-PR comment. It MUST render correctly in GitHub-Flavored Markdown (GFM):
+## Two files: the report and the technical evidence
+
+| File | For whom | Content |
+|---|---|---|
+| `pr-{N}-review.md` — **the report** | the person who requested the review | the state and the literal texts to send. Nothing else |
+| `pr-{N}-review-tecnico.md` — **the technical evidence** | whoever wants to check the why | findings with code and fix, tables, checks run, completion checklist |
+
+The report never explains how the review was done: no counts, no tables, no check numbers, no tool names, no
+"how the result is decided". If a sentence is not the state or a text ready to send, it belongs in the
+technical evidence. Rules for the states and their texts: `SKILL.md`, Step 0.5c.
+
+Both files MUST render correctly in GitHub-Flavored Markdown (GFM):
 - Use `##` for top sections, `###` for sub-findings
-- Use `<details><summary>` to collapse verbose sections (validation table, nits)
+- Use `<details><summary>` to collapse verbose sections (validation table, names)
 - Use task lists (`- [ ]` / `- [x]`) for actionable items
 - Use fenced code blocks with language hint (\`\`\`go, \`\`\`bash)
 - Tables must have a header separator row (`|---|---|`)
 - No raw HTML except `<details>`, `<summary>`, `<br>`
-- Emoji are OK for status: ✅ ❌ ⚠️ 🔧 💡
+- Emoji are OK for status: ✅ ❌ ⚠️ ⛔ 🔧 💬 🔴 🟡 🟢
 
-```markdown
+## 1. The report — `pr-{N}-review.md`
+
+Use the variant of the state, exactly this shape. The texts go in `text` blocks so they copy clean.
+
+**State ✅ Aprobado** — one text, no lists
+
+````markdown
 ## Revisión PR #{number} — {title}
 
-### Resultado: {✅ Aprobar | 💬 Comentar | ⛔ Pedir cambios}
+### Resultado: ✅ Aprobado
 
-{Una sola frase en lenguaje llano con la razón. Ej.: "Nada bloquea el merge; quedan 3 nits opcionales."
-/ "Hay 1 bloqueador (inyección SQL en `repo/legacy.go:30`): el PR no debe mergearse hasta corregirlo."
-/ "No se pudo verificar {X}: no apruebo ni bloqueo."}
+**En GitHub**: Approve
 
-| ⛔ Bloquean el merge | 🔧 Piden cambios | 💡 Nits (opcionales) |
-|:--:|:--:|:--:|
-| {n} | {n} | {n} |
+**Texto para enviar**
 
-**Acción en GitHub**: `{APPROVE | COMMENT | REQUEST_CHANGES}` — {una línea; si cierra un CHANGES_REQUESTED nuestro anterior, dilo}
+```text
+Revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte.}
+```
+````
 
-**Mensaje para el autor** *(≤300 caracteres, listo para pegar en la review de GitHub)*:
+**State ⛔ No aprobado**
 
-> {Texto plano, amable y concreto. ✅: gracias + nada bloquea + los nits quedan como comentarios, opcionales. ⛔: abre con «por favor revisa lo que te dejo a continuación», luego cuántos puntos y el principal con `file:line`,
-> el detalle y el arreglo vienen abajo, avísame para re-revisar; si el resto está limpio, cierra con «de resto, LGTM, champion!». 💬: qué no se cubrió y qué lo completaría. ✅ cierra con «LGTM, champion! 🏆». Ver `SKILL.md`, "Message for the author".}
+````markdown
+## Revisión PR #{number} — {title}
 
-*({n}/300 caracteres)*
+### Resultado: ⛔ No aprobado
 
-> **Cómo se decide el resultado** (siempre la misma tabla, ver `SKILL.md`, "Result"):
-> ⛔ ≥1 bloqueador (incluye conflictos, hilos sin resolver y `CHANGES_REQUESTED` de otra persona) → **Pedir cambios** ·
-> 🔧 ≥1 "pide cambios" sin atender → **Pedir cambios** ·
-> algo `NO VERIFICADO` o nivel rápido → **Comentar** ·
-> nada de lo anterior (con o sin nits) → **Aprobar**.
+**En GitHub**: Request changes
+
+**Texto para enviar**
+
+```text
+{mensaje general, ≤300 caracteres}
+```
+
+**Qué pedir**
+
+**1. {título corto en lenguaje llano}** — `path/to/file.go:42`
+
+```text
+{texto literal para pedir este punto: qué se necesita y dónde, en una o dos frases}
+```
+
+**2. …**
+
+**Además, sin condicionar la aprobación** {solo si hay nits necesarios o versión nueva de go-bricks; mismo formato que los puntos de Comment}
+````
+
+**State 💬 Comment**
+
+````markdown
+## Revisión PR #{number} — {title}
+
+### Resultado: 💬 Comment
+
+**En GitHub**: Comment
+
+**Texto para enviar**
+
+```text
+{mensaje general, ≤300 caracteres}
+```
+
+**Qué pedir**
+
+**1. 🔴 Urgencia alta — {título corto}** — `path/to/file.go:60`
+
+```text
+{texto literal para pedirlo, con el cuándo: "antes del próximo pase"}
+```
+
+**2. 🟡 Urgencia media — …**
+
+**3. 🟢 Urgencia baja — …**
+````
+
+Order of `Qué pedir`: in No aprobado, conflicts, open threads, blockers, requested changes; in Comment, pending
+verifications, then 🔴, 🟡, 🟢, and the go-bricks upgrade last. A one-line fix may add a ```` ```suggestion ````
+block under its text; any longer code stays in the technical evidence.
+
+## 2. The technical evidence — `pr-{N}-review-tecnico.md`
+
+```markdown
+## Detalle técnico PR #{number} — {title}
+
+**Resultado**: {✅ Aprobado | ⛔ No aprobado | 💬 Comment} — {una frase con la razón}
+
+| ⛔ Bloquean el merge | 🔧 Piden cambios | 💬 Comment (🔴/🟡/🟢) | Nits cosméticos |
+|:--:|:--:|:--:|:--:|
+| {n} | {n} | {n}/{n}/{n} | {n} |
 
 **Modo**: {Migración | Build | Estándar} — {una línea con por qué} · **Nivel**: {completo | rápido} — {si se elevó por riesgo, la razón; si es rápido, qué checks NO se corrieron} · **Principios del repo**: {archivos leídos de la rama base | ninguno}
 
@@ -86,7 +159,7 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
 ### 🔧 Pide cambios
 
 > **Hay que corregirlo, o justificarlo con evidencia, antes de aprobar.** No rompe el merge por sí solo, pero el resultado
-> es *Pedir cambios* mientras haya uno sin atender. Ninguno → `Nada que corregir ✅`.
+> es *No aprobado* mientras haya uno sin atender. Ninguno → `Nada que corregir ✅`.
 
 > **Regla dura de esta sección: todo ítem lleva su PROPUESTA CONCRETA, nunca solo el
 > problema.** Según el tipo de hallazgo:
@@ -119,22 +192,23 @@ nada abierto, una línea `✅ Sin conflictos ni hilos abiertos`; si no se pudo l
 
 ---
 
-### 💡 Nits — opcionales, no impiden aprobar
+### 💬 Comment — nits necesarios
 
-> Sugerencias. Ninguna cambia el resultado: con solo nits el resultado es *Aprobar*.
+> Detalle de cada nit necesario, con su urgencia (🔴 alta / 🟡 media / 🟢 baja). Los cosméticos van al final, bajo
+> `Cosméticos (no van en el informe)`, y no cambian el estado.
 
-- [ ] **go-bricks v{current} → v{latest}** — `[go-bricks]` **se reporta SIEMPRE que exista una versión más nueva que la del proyecto** (comparada contra `main`). Actualizar en un PR de upgrade aparte. *(nit, nunca bloquea)*
-- [ ] **`path/to/file.go:24`** — `[naming]` sugerencia: renombrar `{actual}` → `{propuesto}` ({regla}). Seguir una nomenclatura más clara y diciente. *(sugerencia, no bloquea)*
+- [ ] **go-bricks v{current} → v{latest}** — `[go-bricks]` **se reporta SIEMPRE que exista una versión más nueva que la del proyecto** (comparada contra `main`). Actualizar en un PR de upgrade aparte. *(nunca bloquea ni cambia el estado)*
+- [ ] {🔴/🟡/🟢} **`path/to/file.go:24`** — `[naming]` sugerencia: renombrar `{actual}` → `{propuesto}` ({regla}). Seguir una nomenclatura más clara y diciente. *(sugerencia, no bloquea)*
   ```suggestion
   {la línea file.go:24 completa, ya con el nombre corregido}
   ```
   _(un bullet por cada fila real de la tabla de nombres; `suggestion` sólo para renombres de un solo sitio — multi-sitio va a la tabla con `gofmt -r`)_
-- [ ] **`path/to/file.go`** — `[layout]` mover `{Tipo/func}` a `{archivo destino}.go` para cumplir la estructura de la arquitectura ({razón: mappers en mapper.go / config en module.go / etc.}). Seguir una organización más cohesiva. *(sugerencia, no bloquea)*
+- [ ] {🔴/🟡/🟢} **`path/to/file.go`** — `[layout]` mover `{Tipo/func}` a `{archivo destino}.go` para cumplir la estructura de la arquitectura ({razón: mappers en mapper.go / config en module.go / etc.}). Seguir una organización más cohesiva. *(sugerencia, no bloquea)*
   ```bash
   git mv internal/modules/<mod>/<capa>/<origen>.go internal/modules/<mod>/<capa>/<destino>.go
   ```
-- [ ] **`path/to/file.go:60`** — `[mutation]` `{func}` modifica `{campo}` del puntero `{param}` que recibe y {N} llamadores lo siguen usando (check 26). Devolver una copia/valor nuevo, o renombrar a `{applyX}` para que el nombre diga que muta. *(nit)*
-- [ ] **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto}) *(nit)*
+- [ ] {🔴/🟡/🟢} **`path/to/file.go:60`** — `[mutation]` `{func}` modifica `{campo}` del puntero `{param}` que recibe y {N} llamadores lo siguen usando (check 26). Devolver una copia/valor nuevo, o renombrar a `{applyX}` para que el nombre diga que muta. *(nit)*
+- [ ] {🔴/🟡/🟢} **`path/to/file.go:45`** — `[go-bricks]` {lo que el PR hace manualmente} → usar `{go-bricks type/function}` ({beneficio concreto}) *(nit)*
 
 ---
 
@@ -267,5 +341,9 @@ constantes autodescriptivas.
 Tolerado a propósito (duplicación accidental, no misma razón de cambio): {lista o "ninguno"}.
 
 </details>
-```
 
+### Checklist de la revisión
+
+{Fast-path 1-10 y checks 1-26: ejecutado con su evidencia, N/A con razón, o `❌ NO EJECUTADO`; más las filas de Step 0.5c, Step 0.5d,
+archivos sobrescritos y `code` lanzado}
+```
