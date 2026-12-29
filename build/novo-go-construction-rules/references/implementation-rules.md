@@ -102,7 +102,9 @@ created or changed in this phase, with its test(s) and `EST-NN`. A unit without 
 | Rule | Details |
 |------|---------|
 | **No source-language refs in comments** | Never mention Java, Jackson, Spring, etc. Check: `grep -rn "Java\|Jackson\|parity\|Spring"` |
-| **Max 7 params** | Group into struct |
+| **Max 7 params, aim for 4** (`ctx` not counted) | Group into struct |
+| **Name the numbers that carry meaning** (rates, limits, codes) | Constant, or config if it changes per environment |
+| **No commented-out or unused code** | Delete it; Git keeps the history |
 | **Complexity ≤ 15** | Extract helpers |
 | **Comments: short, clear, WHY not WHAT** | No lengthy comments — one or two concise lines explaining the *why*. **≤100 chars per line, no exceptions.** If it needs a paragraph, the code or the name is the problem: rename/extract instead. No narrating the code, no history, no ticket stories |
 | **Extend before add** | Same table → extend existing method |

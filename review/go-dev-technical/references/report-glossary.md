@@ -62,6 +62,7 @@ go-bricks type names and status glyphs are never translated. The `**En español:
 | Sin código duplicado | No duplicate code | fila |
 | Nombres y convenciones | Naming & conventions | fila |
 | Diseño de firmas (ctx/error/params) | Signature design (ctx/error/params) | fila |
+| Límite de parámetros, números sin nombre, código comentado o sin uso | Parameter limit, unnamed numbers, commented-out or unused code | fila |
 | Config completa | Config complete | fila |
 | Version bump en config.yml (+1 patch) | Version bump in config.yml (+1 patch) | fila |
 | Manejo de errores | Error handling | fila |
