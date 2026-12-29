@@ -138,8 +138,9 @@ Reviews a GitHub pull request for go-bricks compliance, security, and code quali
 
 - **Nothing new since my last review → ask before repeating.** Before Step 0, compare my last review's
   commit with `headRefOid` (`gh pr view <N> --json reviews,headRefOid,reviewRequests`). If my last review is
-  on the current head and I was not re-requested, say `Sin cambios desde mi último review (<estado>, commit
-  <sha7>) — el autor aún no empuja ni pidió re-review` and ask whether to review anyway; do not rerun
+  on the current head, I was not re-requested **and the author has not replied since** (inline or general comments
+  after that review), say `Sin cambios desde mi último review (<estado>, commit
+  <sha7>) — el autor aún no empuja, no responde ni pidió re-review` and ask whether to review anyway; do not rerun
   silently. (`queue` already skips these as `esperando al autor` / `sin novedades`.)
 
 - `LANG` is an optional ISO language code: `EN`, `ES`, `PT`, etc.
@@ -236,7 +237,7 @@ Examples:
 #### 4. `/go-dev-technical queue [repo|all]` — Pending reviews, new vs re-review (alias `pendientes`)
 
 Finds the open PRs waiting for **my** review, classifies each as **Nuevo** or **Re-review** (from my
-last review's commit vs the PR head, and re-requests), **decides `quick` or `full` from the PR itself**,
+last review's commit vs the PR head, re-requests and author replies), **decides `quick` or `full` from the PR itself**,
 orders the **whole queue** (re-reviews first, then the oldest new ones) and, after one confirmation, runs
 `/go-dev-technical review` in a **rolling window of 3**: as soon as one finishes, the next starts, until the
 queue is empty, with a progress line at every completion. Read `references/queue-workflow.md` and follow it
@@ -293,7 +294,7 @@ SUBCOMANDOS
 
   /go-dev-technical queue [repo|all]      (alias pendientes)
       Busca los PR que esperan MI review, separa NUEVOS de RE-REVIEW (por el commit de
-      mi ultima review vs el head y por re-solicitudes), decide quick/full por PR
+      mi ultima review vs el head, re-solicitudes y respuestas del autor), decide quick/full por PR
       (re-review = full; nuevo = quick solo si es 100% docs y <=400 lineas), ordena TODA la
       cola (re-reviews primero), pide una confirmacion y los procesa en ventana de 3:
       al terminar uno arranca el siguiente hasta vaciar la cola.
@@ -802,7 +803,7 @@ Say who raised it (`Lo marcó CodeRabbit.` / `Lo marcó Sonar.`) so the author f
 thing ourselves, it is one point, not two. Sonar issues without a thread count the same way when they are on lines
 this PR changes; older ones are not this PR's. An open bot thread therefore never leaves the PR in ✅ Aprobado.
 
-- **Any unresolved thread from a person, a red CI caused by this PR, or `mergeable: CONFLICTING` / `CONFLICT` lines
+- **Any unresolved thread from a person (except ours that 18c closes, below), a red CI caused by this PR, or `mergeable: CONFLICTING` / `CONFLICT` lines
   from Step 0.5b → BLOCKER.** In the report they are the first points of `Por cambiar`. The technical
   evidence opens with this block, before any other finding, in this exact shape (translate with `LANG`):
 
@@ -820,12 +821,14 @@ this PR changes; older ones are not this PR's. An open bot thread therefore neve
     itself.** GitHub never clears `CHANGES_REQUESTED` on its own (commits and resolved threads do not
     clear it; only a new APPROVE or a dismissal does), so a stale state with the work done is
     expected. Run check **18c** on every item of that review against the PR head and decide:
-    - Every item ✅ Atendido / 🔁 Justificado, no new blocker, no open threads, green CI, no conflicts → the state comes
+    - Every item ✅ Atendido / 🔁 Justificado, no new blocker, no other open threads, green CI, no conflicts → the state comes
       from the table below, normally **✅ Aprobado**; the technical evidence notes that this approval is what closes the earlier
       `CHANGES_REQUESTED`.
     - Any item 🟡 / ❌ / ⚠️ / 🆕 → the result stays ⛔ No aprobado with those items as findings at their
       original severity; the action is `REQUEST_CHANGES`.
-    - Never leave the result ⛔ "por proceso" when 18c says everything was addressed.
+    - Never leave the result ⛔ "por proceso" when 18c says everything was addressed. **Our own thread that is still
+      open but ✅ Atendido or 🔁 Justificado does not count as open**: closing it is on us, so the chat tells the
+      user which ones to close, and the author is asked for nothing.
 - No conflicts, green CI and zero unresolved threads → one line `✅ Sin conflictos, CI en verde y sin hilos abiertos`.
 - `gh` cannot read threads → ⚠️ `NO VERIFICADO`, **never ✅**; it is a pending verification (see the table).
 
@@ -889,6 +892,7 @@ technical explanation around them; the why, the code and the evidence live in th
   - ✅ `@{autor}, revisado y aprobado. Gracias por el trabajo.` On a re-review that closes an earlier
     `CHANGES_REQUESTED`: `@{autor}, revisado y aprobado. Gracias por atender los comentarios.` Never say what was
     checked or why it passes.
+    When what closed it was the author's explanation: `@{autor}, revisado y aprobado. Gracias por la explicación.`
   - ⛔ `@{autor}, gracias por el trabajo. Antes de aprobar necesito {n} cambios.`
   - 💬 with nits: `@{autor}, gracias por el trabajo. Nada impide avanzar; te dejo {n} comentarios.`
   - 💬 with a pending verification: `@{autor}, gracias por el trabajo. Aún no puedo aprobar porque me falta una verificación.`
@@ -904,6 +908,7 @@ technical explanation around them; the why, the code and the evidence live in th
   - `` - Baja · `card.go:60`: borra el bloque comentado. Si hace falta, queda en el historial de Git. ``
   - `` 1. CI en rojo, `lint`: revisa el error que se ignora en `handler.go:120`. Mientras falle, el PR no puede entrar. ``
   - `` 2. `refund.go:75`: revisa el error al guardar. Hoy el reverso puede fallar sin que nadie se entere. Lo marcó CodeRabbit. ``
+  - A reply we could not accept: `` 1. `refund.go:75`: leí tu respuesta, pero el error todavía se pierde al guardar. Devuélvelo, porque hoy el reverso puede fallar sin que nadie se entere. ``
   - Falta verificar: `` - Falta que termine el análisis de Sonar. ``
   - Falta verificar: `` - Comparte el resultado de los tests del módulo `accounts`; no pude ejecutarlos. ``
   The same change in several places is one point with its places, never one point per place. Code longer than a name
@@ -3762,7 +3767,15 @@ gh api "repos/<owner>/<repo>/pulls/<N>/comments" 2>/dev/null   # inline review t
    argument**, never repeat the finding verbatim:
    > 🔁 **Respuesta al autor** — el dev dice que el `%s` no rompe nada, pero
    > `errors.Is(ErrNotFound)` en `service/x.go:112` sí depende del wrap. Sigue aplicando.
-4. **Never rubber-stamp**: a justification is not accepted just because it exists — it is
+4. **Critical points are not closed by a justification.** Critical = it can lose or duplicate money, expose card
+   data or secrets, allow SQL injection, corrupt or lose data, or break a contract another system uses. "It is
+   accepted", "it is temporary" or "we will fix it later" does not close one: only the fix does, or evidence in the
+   code that the problem does not exist, in which case our finding was wrong and it is withdrawn, saying so.
+5. **Anything else can be closed by a good reason**, a trade-off included ("this list never passes 20 rows, the
+   catalog is fixed"), and the PR can then be ✅ Aprobado. If the reason is a decision the code cannot confirm, it
+   counts when it says where it was agreed (ticket, document, person). If it does not say, ask for that in
+   `Falta verificar`.
+6. **Never rubber-stamp**: a justification is not accepted just because it exists — it is
    verified. And once a point is validly closed, never re-open it in later re-reviews.
 
 This check never blocks a PR; it changes what gets reported. Add a row
@@ -3797,11 +3810,14 @@ CodeRabbit are tracked separately and never counted as ours). If `gh` cannot rea
 |---|---|
 | ✅ Atendido | Code changed and the **root cause** is fixed — cite `file:line` now |
 | 🟡 Parcial | Fixed at the cited line, same defect remains elsewhere (give the count) |
-| 🔁 Justificado | Author replied with a technically valid reason → same as 18b |
+| 🔁 Justificado | Author replied with a valid reason and the point is not critical, or the code proves our point was wrong → rules of 18b (4 and 5) |
 | ❌ Sin respuesta | No reply and no change touching that path |
 | ⚠️ Respuesta no corresponde | Author says "fixed in abc123" but the SHA is absent from the PR, does not touch the file, or changes something else |
 | ⚠️ Resuelto sin cambio | Thread marked resolved, code and reply say nothing |
 | 🆕 Regresión | The fix commit introduced a new defect — flag it as a fresh finding with its own `file:line` |
+
+Read **every** reply before deciding: the ones in our threads, and the general comments of the PR, where authors
+often answer several points at once. A reply with no new commit is enough to close a point that is not critical.
 
 **Carry-forward rule:** anything not ✅/🔁 returns as a finding **at its original severity**
 (a BLOCKER we raised stays a BLOCKER until fixed), quoting the author's reply and answering it
@@ -3903,7 +3919,7 @@ early only costs context.
 
 There is **one** template, written in Spanish. For `LANG=EN` or any other language,
 translate its labels with **[`references/report-glossary.md`](references/report-glossary.md)**
-(74 label pairs) and write the prose in the target language.
+(75 label pairs) and write the prose in the target language.
 
 Why one and not one per language: two hand-synced templates are exactly the check 20b
 violation this skill reports in other people's code — parallel structures with nothing

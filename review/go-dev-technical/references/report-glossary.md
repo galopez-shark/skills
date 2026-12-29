@@ -21,6 +21,7 @@ go-bricks type names and status glyphs are never translated. The `**En español:
 | Alta / Media / Baja | High / Medium / Low | etiqueta |
 | Bien aprovechado y en la última versión. | Well used and on the latest version. | texto |
 | @{autor}, revisado y aprobado. Gracias por el trabajo. | @{author}, reviewed and approved. Thank you for the work. | texto |
+| @{autor}, revisado y aprobado. Gracias por la explicación. | @{author}, reviewed and approved. Thank you for the explanation. | texto |
 | @{autor}, revisado y aprobado. Gracias por atender los comentarios. | @{author}, reviewed and approved. Thank you for addressing the comments. | texto |
 | Actualiza de v{actual} a v{última} en un PR aparte. | Upgrade from v{current} to v{latest} in a separate PR. | texto |
 | Detalle técnico PR #{number} — {title} | Technical detail PR #{number} — {title} | heading |
