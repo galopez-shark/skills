@@ -78,7 +78,7 @@ Use the variant of the state, exactly this shape. The texts go in `text` blocks 
 **1. {título corto en lenguaje llano}** — `path/to/file.go:42`
 
 ```text
-{texto literal para pedir este punto: qué se necesita y dónde, en una o dos frases}
+{texto literal para pedir este punto: qué se necesita y dónde, y en una frase sencilla qué pasa si se queda así}
 ```
 
 **2. …**
@@ -106,7 +106,7 @@ Use the variant of the state, exactly this shape. The texts go in `text` blocks 
 **1. 🔴 Urgencia alta — {título corto}** — `path/to/file.go:60`
 
 ```text
-{texto literal para pedirlo, con el cuándo: "antes del próximo pase"}
+{texto literal para pedirlo, con el cuándo ("antes del próximo pase") y en una frase sencilla qué pasa si se queda así}
 ```
 
 **2. 🟡 Urgencia media — …**
@@ -293,6 +293,7 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | Sin código duplicado | ✅/❌ | |
 | Nombres y convenciones | ✅/❌ | |
 | Diseño de firmas (ctx/error/params) | ✅/❌ | |
+| Límite de parámetros, números sin nombre, código comentado o sin uso | ✅/❌/N/A | |
 | Config completa | ✅/N/A | |
 | Version bump en config.yml (+1 patch) | ✅/❌ | |
 | **Bugs & code smells** | | |

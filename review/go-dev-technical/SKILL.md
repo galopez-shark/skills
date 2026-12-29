@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.43.0"
+  version: "2.44.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -497,17 +497,41 @@ cite the source skill on every finding that comes from one:
 | branch, commit, PR, promotion | `common:sdlc-developer-quick-reference` |
 | a migration repo | `novo-go-construction-rules` → `references/implementation-rules.md` |
 
-**Step 2 — check 22, the mechanical code-quality rules** (SHOULD-FIX; NIT for comments):
+**Step 2 — check 22, the mechanical code-quality rules** (SHOULD-FIX, except the rows marked NIT):
 
 | Rule | Detect |
 |---|---|
-| ≤7 params per func (group into a struct) | `grep -nE 'func .*\(([^,)]*,){7,}'` on added lines |
+| Parameters per func, `ctx` not counted: **5 to 7 → NIT** 🟡, **8 or more → SHOULD-FIX**; group them into a struct | block below |
+| **Unnamed number (NIT 🟡)**: a literal whose meaning the reader has to guess (a rate, a limit, a code, a timeout) → named constant, or config when it changes per environment | block below |
+| **Commented-out or unused code (NIT 🟢)** → delete it, Git keeps the history | block below; unused symbols from `golangci-lint` (`unused`) and the 0-caller rows of Step 0.6b |
 | Cyclomatic complexity ≤15 | `gocyclo -over 15` on changed files (or the `gocyclo` linter) |
-| Comments are short and say WHY, **≤100 chars/line** (no lengthy blocks) | awk on added comment lines |
+| Comments (NIT) are short and say WHY, **≤100 chars/line** (no lengthy blocks) | awk on added comment lines |
 | No source-language refs in comments (Java, Jackson, Spring, "parity") — **Migration mode only** | `grep -rniE 'Java\|Jackson\|Spring\|parity'` on added `//` lines |
 | Constants unexported when single-package | sweep exported `const` with no cross-package use |
 | SQL in `queries.go`, not inline; `getDB` func, never a raw injected DB | sweep |
 | Every `Raw`/`Expr`/`SetExpr` carries `// SECURITY: Manual SQL review completed - …` | check 1b |
+
+```bash
+git diff -U0 origin/<base>...pr-<N> -- '*.go' ':(exclude)*_test.go' | grep -E '^\+([^+]|$)' > /tmp/rv-added.txt
+# Parameters: drop ctx and the receiver, then count. 4 commas = 5 params, 7 commas = 8
+sig(){ grep -E '^\+func ' /tmp/rv-added.txt | sed -E 's/ctx context\.Context,? ?//; s/^\+func \([^)]*\) /+func /' | grep -E "^\+func [^(]*\(([^,()]*,){$1}[^,()]"; }
+echo '## 8+'; sig 7; echo '## 5+'; sig 4      # a signature split over several lines is not seen: read those
+echo '## numbers'
+grep -vE '^\+[[:space:]]*(//|const |[A-Za-z_][A-Za-z0-9_]* *(=|[a-zA-Z0-9.]+ *=) *[0-9.]+ *(//.*)?$)' /tmp/rv-added.txt \
+  | sed -E 's/"[^"]*"//g; s/`[^`]*`//g; s,//.*,,' | grep -E '(^|[^A-Za-z0-9_.])([2-9]|[0-9]{2,}|[0-9]+\.[0-9]+)([^A-Za-z0-9_]|$)'
+echo '## commented-out code'
+grep -E '^\+[[:space:]]*//[[:space:]]*((if|for|switch|return|defer|go|func|var)[[:space:]].*[{(=)]|[A-Za-z_][A-Za-z0-9_.]*(, *[A-Za-z_]+)* *:?= .+|[A-Za-z_][A-Za-z0-9_.]*\(.*\)$|\}$)' /tmp/rv-added.txt
+```
+
+These lists are candidates; read each one before reporting it (check 18a):
+- **Numbers.** Fine as they are: sizes and indexes that explain themselves (`make([]T, 0, 16)`, `len(x) > 2`),
+  `time.Duration` products already behind a named field, and values the go-bricks builder or `net/http` names
+  better (`http.StatusNotFound`, propose that). A wrong amount, rate or limit is not a style matter: it is a
+  defect with its own severity.
+- **Commented-out code.** An example inside a doc comment is documentation, not dead code. A 0-caller exported
+  symbol may be used by another module, a route, an interface or go-bricks itself: check before asking to delete it.
+- **Parameters.** Only signatures the PR adds or changes. One that go-bricks or an implemented interface fixes is
+  not the author's choice: do not report it.
 
 In Migration mode, a rule that the PR breaks **by legacy parity** (a name or code mirroring the Java contract)
 is documented, not reported (rule 5). Every finding still needs `file:line` + the concrete fix.
@@ -567,7 +591,7 @@ Not about blocking — about leveraging the framework's full potential.
 | 19 / 19a-19f | Module depth & information leakage (leaked decision, shallow interface & pass-through params, temporal decomposition, fused concerns) | 3b | SHOULD-FIX |
 | 20 / 20a-20f | DRY — one authoritative representation (code clones, parallel lists, copy-pasted bootstrap, cost evidence, over-application guard) | 3b | SHOULD-FIX |
 | 21 / 21a-21d | Go idiom safety net (Uber Go Style Guide) + modern stdlib, version-gated | 3b | BLOCKER / SHOULD-FIX / NIT |
-| 22 | Best-practice standards: skills loaded per diff + params ≤7, complexity ≤15, comment rules | 1b | SHOULD-FIX / NIT |
+| 22 | Best-practice standards: skills loaded per diff + parameter count, complexity ≤15, unnamed numbers, commented-out or unused code, comment rules | 1b | SHOULD-FIX / NIT |
 | 24 | Every created/changed unit has a use-case test (`0.0%` functions in changed files) | 3 | SHOULD-FIX / BLOCKER on money path |
 | 25 | **Business errors leaked into generic errors** — a business condition answered with a catch-all error, or a branch decided by the error text | 3 | NIT (SHOULD-FIX when the spec names the code or it is on the money path) |
 | 26 | **A callee mutates a pointer argument it does not own** — a side effect invisible at the call site | 3 | NIT |
@@ -825,10 +849,15 @@ technical explanation around them; the why, the code and the evidence live in th
       `@{autor}, gracias por el trabajo. Aún no puedo aprobar porque me falta una verificación; dejo abajo lo que necesito para completarla.`
     - Comment from a clean `quick`:
       `@{autor}, gracias por el trabajo. En la primera revisión no encontré pendientes. Falta la revisión completa antes de aprobar.`
-  - `Qué pedir`: **one literal text per point**, one or two sentences: what is needed and where, stated so the
-    author knows when it is done. In 💬 Comment each nit shows its urgency and says by when. Examples:
-    - `Por favor, pasa el número de cuenta como parámetro en la consulta de client.go:30, en lugar de concatenarlo.`
-    - `Por favor, devuelve un error propio para tarjeta bloqueada en pin.go:88, antes del próximo pase.`
+  - `Qué pedir`: **one literal text per point**, up to three short sentences: what is needed and where, stated so
+    the author knows when it is done, and **what happens if it stays** in plain words. That last part is one
+    sentence about a person or the business (support, the client, whoever changes the code next), never the name of
+    a principle or a rule ("viola SOLID"). Leave it out only when the request already says it. It goes in `Qué pedir`
+    only: never in ✅ Aprobado nor in `Texto para enviar`. The source of the rule is cited in the technical evidence. In 💬 Comment each nit shows its urgency and says by when. Examples:
+    - `Por favor, pasa el número de cuenta como parámetro en la consulta de client.go:30, en lugar de concatenarlo. Así como está, alguien podría leer o cambiar datos de otras cuentas.`
+    - `Por favor, devuelve un error propio para tarjeta bloqueada en pin.go:88, antes del próximo pase. Hoy soporte no puede distinguirla de una falla del sistema.`
+    - `Por favor, ponle nombre al 0.035 de fees.go:42, por ejemplo internationalFeeRate. Así, quien lo cambie sabrá qué está tocando.`
+    - `Por favor, borra el bloque comentado de card.go:60. Si hace falta, queda en el historial de Git.`
     - `Por favor, comparte el resultado de los tests del módulo accounts; no pude ejecutarlos y los necesito para aprobar.`
     When the missing step is ours (a clean `quick`), there is nothing to ask the author: omit `Qué pedir` (unless the go-bricks upgrade applies).
   - In ⛔ No aprobado, necessary NITs and the go-bricks upgrade go last, under `Además, sin condicionar la
@@ -2337,9 +2366,9 @@ Naming says what it is called; the signature says how it can be misused.
 - [ ] `error` is the **last** return value
 - [ ] **No boolean parameters**: `Block(ctx, card, true)` is unreadable at the call
       site. Use a named type or two methods (`Block` / `Unblock`)
-- [ ] More than 4-5 parameters, or 2+ adjacent params of the same type
-      (`f(customerID, accountID, cardID string)` — swappable, compiler-silent) →
-      take a params struct
+- [ ] 2+ adjacent params of the same type (`f(customerID, accountID, cardID string)` —
+      swappable, compiler-silent) → take a params struct. The limit on **how many**
+      parameters has one home, check 22: do not apply a second number here
 - [ ] **Accept interfaces, return concrete types** — a constructor returning an
       interface hides fields and blocks the caller from extending
 - [ ] Pointer vs value in returns is deliberate: `*Card` when nil is a meaningful
@@ -3867,6 +3896,8 @@ pushes back on a naming or concurrency finding:
 - Andy Hunt & Dave Thomas, *The Pragmatic Programmer* (1999) — "every piece of knowledge must have a single, unambiguous, authoritative representation within a system" (check 20)
 - Sandi Metz, ["The Wrong Abstraction"](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) — "duplication is far cheaper than the wrong abstraction" (check 20e, the guard that keeps check 20 from over-firing)
 - [Clean Go Code (Pungyeon/clean-go-article)](https://github.com/Pungyeon/clean-go-article) — magic-string error comparison and defined errors (check 25), pointer mutability (check 26)
+- Robert C. Martin, *Clean Code*, through the rule list of [clean-code-skills](https://github.com/ertugrul-dmr/clean-code-skills) — named constants (G25), commented-out and dead code (C5, F4, G9), few arguments (F1) (check 22). Adapted to Go: the book's limit of 3 arguments, exceptions and class rules are left out on purpose
+- [uncle-bob-craft](https://raw.githubusercontent.com/sickn33/antigravity-awesome-skills/main/skills/uncle-bob-craft/SKILL.md) — justify a request with its concrete risk, not with the name of a principle (Step 0.5c, literal texts)
 - [Uber Go Style Guide](https://github.com/uber-go/guide/blob/master/style.md) — guidelines (correctness/safety), performance, style, patterns (check 21)
 - [JetBrains/go-modern-guidelines](https://github.com/JetBrains/go-modern-guidelines) — 54 version-tagged modern-Go idioms in `internal/guidelines/guidelines.json`, each with `since_version`, `impact`, and a before/after example (check 21d). **Consulted, not copied**: the ~25 flagged `modernizer: true` are exactly what `go fix` rewrites and stay owned by Phase 0; only the ~29 no analyzer catches are written into 21d. Their CLI resolves the applicable version from `go.mod` and returns only the relevant rules — the practice 21d adopts as its first step. Re-read it when Go ships a release; it is maintained
 - Robert C. Martin — SOLID. Used in this skill only as **vocabulary mapping** (check 20f), never as a checklist of its own: SRP ≈ 19a/19c, ISP ≈ 19b, DIP ≈ 19b. OCP and LSP rarely produce real findings in idiomatic Go — do not invent them

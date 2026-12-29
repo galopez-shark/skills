@@ -4,7 +4,7 @@ description: "NovoPayment's shared construction rules for Go services on go-bric
 license: MIT
 metadata:
   author: galopez-shark
-  version: "1.2.0"
+  version: "1.2.1"
   domain: engineering
   triggers: construction rules, go-bricks rules, build standard, phase gates, implementation rules, testing patterns
   role: reference
