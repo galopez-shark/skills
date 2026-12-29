@@ -353,7 +353,8 @@ current_branch: ""
 
 ### Self-review sweep (step 7 of the Phase END sequence)
 
-The same patterns the reviewer runs, so nothing they would flag is a surprise:
+The same patterns the reviewer runs, so nothing they would flag is a surprise. Layer breaks are not in it:
+run the `go list` import check of `go-dev-technical` check 2 too.
 
 ```bash
 SCOPE="internal/modules/{module}/"
@@ -368,7 +369,8 @@ s LOG-PCI            'recover\(\)|\.Interface\(|WithFields\(|Msgf\(.*%[vsq]|(pan
 s CTX-DETACH         'context\.Background\(\)|context\.TODO\(\)|WithoutCancel\('
 s STORED-PROC        'CALL |EXECUTE |BEGIN.*END;|[a-z_]+\.[a-z_]+\.[a-z_]+\('
 s REINVENTED-TYPES   'sql\.(DB|Open|Conn)|http\.(Client|Get|Post)\{?|echo\.Context|log\.(Printf|Println)|fmt\.Print'
-s LAYER-BREAK        'modules/[a-z_]+/service/.*"(net/http|github.com/labstack)|modules/[a-z_]+/handlers/.*/database"'
+# Layer boundaries are not a text pattern: the layer is in the file path, the import in its content.
+# Check 2 reads the real import graph with `go list`.
 s ERR-SWALLOWED      '_ = .*[Ee]rr|_, _ =|catch|recover\(\)'
 s ERR-NO-WRAP        'fmt\.Errorf\([^)]*%v[^)]*err'
 s LEAK-BODY-ROWS     '\.Do\(|\.Query\(|os\.Open\('
