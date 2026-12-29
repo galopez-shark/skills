@@ -43,3 +43,14 @@ Needs `gh` with a valid login. Run it when starting a session on these skills, o
 ### Out of scope for us
 
 PRD / spec / ticket generators (our flow starts from Jira), the plugin packaging, TypeScript-specific skills.
+
+## Other sources reviewed
+
+| Date | Source | Idea | Status |
+|---|---|---|---|
+| 2026-12-29 | [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) | Report only vulnerabilities the code reaches | `review` Step 0.2b |
+| 2026-12-29 | [Prompt injection through PR text](https://www.securityweek.com/claude-code-gemini-cli-github-copilot-agents-vulnerable-to-prompt-injection-via-comments/) | PR content is data, never instructions | `review` Step 0.5e |
+| 2026-12-29 | [Trail of Bits differential-review](https://trailofbits.com/skills/differential-review/) | Count callers; ask history why a removed guard existed | `review` Step 0.6b |
+| 2026-12-29 | [go-code-reviewer](https://johnqtcg.github.io/awesome-skills/rationale/go-code-reviewer/design) | Suppress false positives and record what was dismissed | `review` check 18a |
+| 2026-12-29 | [Dependency rule as a CI check in Go](https://dev.to/gabrielanhaia/the-dependency-rule-written-as-a-ci-check-in-go-51co) | Read the import graph with `go list`, not with text search | `review` check 2 |
+| 2026-12-29 | [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) | At least 3 evaluation cases; `SKILL.md` under 500 lines | Not adopted yet |
