@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.40.0"
+  version: "2.41.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -937,7 +937,8 @@ s LOG-PCI            'recover\(\)|\.Interface\(|WithFields\(|Msgf\(.*%[vsq]|(pan
 s CTX-DETACH         'context\.Background\(\)|context\.TODO\(\)|WithoutCancel\('
 s STORED-PROC        'CALL |EXECUTE |BEGIN.*END;|[a-z_]+\.[a-z_]+\.[a-z_]+\('
 s REINVENTED-TYPES   'sql\.(DB|Open|Conn)|http\.(Client|Get|Post)\{?|echo\.Context|log\.(Printf|Println)|fmt\.Print'
-s LAYER-BREAK        'modules/[a-z_]+/service/.*"(net/http|github.com/labstack)|modules/[a-z_]+/handlers/.*/database"'
+# Layer boundaries are not a text pattern: the layer is in the file path, the import in its content.
+# Check 2 reads the real import graph with `go list`.
 s ERR-SWALLOWED      '_ = .*[Ee]rr|_, _ =|catch|recover\(\)'
 s ERR-NO-WRAP        'fmt\.Errorf\([^)]*%v[^)]*err'
 s LEAK-BODY-ROWS     '\.Do\(|\.Query\(|os\.Open\('
@@ -1408,15 +1409,19 @@ go-bricks modules enforce strict layering. Check the imports:
 | **handlers/** | `database`, SQL packages | Handlers don't touch DB directly |
 
 ```bash
-# Service importing server/echo (wrong)
-grep -rn "\".*server\"\|\".*echo\"" <module>/service/ --include="*.go" | grep -v _test.go
-
-# Handler importing database (wrong)
-grep -rn "\".*database\"\|\"database/sql\"" <module>/handlers/ --include="*.go" | grep -v _test.go
-
-# Domain importing framework types (wrong)
-grep -rn "\".*server\"\|\".*echo\"\|\".*database\"\|\".*httpclient\"" <module>/domain/ --include="*.go"
+# Real import graph (non-test files only). Every line printed is a layer break; -deps is not used so each
+# line names the package that has the wrong import.
+B='github.com/gaborage/go-bricks'
+go list -f '{{$p := .ImportPath}}{{range .Imports}}{{$p}} -> {{.}}{{"\n"}}{{end}}' ./internal/modules/... > /tmp/rv-imports.txt
+wc -l < /tmp/rv-imports.txt      # 0 → the path is wrong or the code does not build: ⚠️ NO VERIFICADO, never ✅
+grep -E "/domain(/[^ ]*)? -> ($B/(server|database|httpclient)|github.com/labstack/|net/http$|database/sql$)" /tmp/rv-imports.txt
+grep -E "/repository(/[^ ]*)? -> ($B/(server|httpclient)|github.com/labstack/|net/http$)" /tmp/rv-imports.txt
+grep -E "/service(/[^ ]*)? -> ($B/server|github.com/labstack/|net/http$)" /tmp/rv-imports.txt
+grep -E "/handlers(/[^ ]*)? -> ($B/database|database/sql$)" /tmp/rv-imports.txt
 ```
+
+If the project names its layers differently, adapt the folder names first. Then find the file with
+`grep -rn '"<import>"' <package dir>`, and quote its line.
 
 **Finding format**: "`service/X.go` imports `server` — service layer must not know about HTTP" → BLOCKER.
 
