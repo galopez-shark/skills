@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.40.0"
+  version: "2.41.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -145,7 +145,8 @@ Reviews a GitHub pull request for go-bricks compliance, security, and code quali
 - `LANG` is an optional ISO language code: `EN`, `ES`, `PT`, etc.
 - **Default language is Spanish (`ES`)** — if no `LANG` is provided, the entire
   report (headings, descriptions, fix suggestions, verdict) MUST be written in Spanish.
-- When `LANG=EN` is passed, write the report in English.
+- When `LANG=EN` is passed, write the report in English, with a Spanish clarification under each text to send
+  (Step 0.5c, "Language").
 - Section titles in the markdown template (### Resultado, Texto para enviar, Qué pedir, etc.)
   and the go-bricks gate table header labels MUST also be translated to the target language.
 - Code snippets, Go identifiers, and file paths are always in English (they are code).
@@ -768,22 +769,27 @@ version fixes a vulnerability or bug that affects this service, add `, antes del
 **Literal texts (MANDATORY).** Every state gives the exact words to send, ready to copy. The report carries no
 technical explanation around them; the why, the code and the evidence live in the technical evidence file.
 
+- **Tag the PR author, always.** `Texto para enviar` opens with `@{autor}` in every state, so GitHub notifies them.
+  The login comes from the PR (`gh api repos/<owner>/<repo>/pulls/<N> --jq .user.login`), never from the commits, a
+  display name or memory. Points of `Qué pedir` do not repeat it; one that someone else must close (another
+  reviewer's `CHANGES_REQUESTED`) opens with **their** `@login`. If the author is a bot, tag the human assignee, or
+  nobody. Login unreadable → leave out the tag and say so in the chat; never guess it.
 - **✅ Aprobado** → a discreet, professional OK, nothing else. Use these texts as they are:
-  - `Revisado y aprobado. Gracias por el trabajo.`
-  - Re-review that closes an earlier `CHANGES_REQUESTED`: `Revisado y aprobado. Gracias por atender los comentarios.`
+  - `@{autor}, revisado y aprobado. Gracias por el trabajo.`
+  - Re-review that closes an earlier `CHANGES_REQUESTED`: `@{autor}, revisado y aprobado. Gracias por atender los comentarios.`
   - Plus the go-bricks upgrade sentence when it applies.
   Never say what was checked or why it passes. No emoji, no sign-off slogans.
 - **⛔ No aprobado** and **💬 Comment** → two levels:
   - `Texto para enviar`: the body of the GitHub review. **≤ 300 characters**, spaces included; count them (for
     example `python3 -c 'print(len("…"))'`) and shorten if over, never truncating mid-word. Examples:
     - No aprobado (how many points, the main one in plain words, ping to review again):
-      `Gracias por el trabajo. Antes de aprobar necesito que atiendas 2 puntos; el principal es la consulta de client.go:30. Dejo el detalle de cada uno. Avísame cuando estén y lo reviso de nuevo.`
+      `@{autor}, gracias por el trabajo. Antes de aprobar necesito que atiendas 2 puntos; el principal es la consulta de client.go:30. Dejo el detalle de cada uno. Avísame cuando estén y lo reviso de nuevo.`
     - Comment with nits (they are not a condition; name the most urgent):
-      `Gracias por el trabajo. No encontré nada que impida avanzar. Dejo 2 comentarios; el más urgente es el error de tarjeta bloqueada en pin.go:88. Cuéntame cómo prefieres atenderlos.`
+      `@{autor}, gracias por el trabajo. No encontré nada que impida avanzar. Dejo 2 comentarios; el más urgente es el error de tarjeta bloqueada en pin.go:88. Cuéntame cómo prefieres atenderlos.`
     - Comment with a pending verification:
-      `Gracias por el trabajo. Aún no puedo aprobar porque me falta una verificación; dejo abajo lo que necesito para completarla.`
+      `@{autor}, gracias por el trabajo. Aún no puedo aprobar porque me falta una verificación; dejo abajo lo que necesito para completarla.`
     - Comment from a clean `quick`:
-      `Gracias por el trabajo. En la primera revisión no encontré pendientes. Falta la revisión completa antes de aprobar.`
+      `@{autor}, gracias por el trabajo. En la primera revisión no encontré pendientes. Falta la revisión completa antes de aprobar.`
   - `Qué pedir`: **one literal text per point**, one or two sentences: what is needed and where, stated so the
     author knows when it is done. In 💬 Comment each nit shows its urgency and says by when. Examples:
     - `Por favor, pasa el número de cuenta como parámetro en la consulta de client.go:30, en lugar de concatenarlo.`
@@ -796,9 +802,16 @@ technical explanation around them; the why, the code and the evidence live in th
   `En GitHub`: `Tu solicitud de cambios anterior sigue activa. Si aceptas dejar estos puntos para después, usa
   Approve con el mismo texto.` Not when something is `NO VERIFICADO`.
 - **Every text**: plain text, no headings, tables or emoji; inline `file:line` is fine. Polite and direct, never
-  blaming ("should have", "again"), no check numbers or internal labels (BLOCKER, SHOULD-FIX, NIT). Language
-  follows `LANG` (default Spanish). Never include a PAN, account number, expiry, CVV, password, key or token,
+  blaming ("should have", "again"), no check numbers or internal labels (BLOCKER, SHOULD-FIX, NIT). Never include a PAN, account number, expiry, CVV, password, key or token,
   even masked examples from test data.
+- **Human language.** Write as a colleague would say it out loud: short sentences, everyday words, first what is
+  needed and then where. Keep a technical term only when it is the exact name of the thing (a function, a file,
+  `go-bricks`, "transacción", "índice"), and do not translate or soften it. No review jargon (seam, shallow,
+  leakage, DRY, idiom, fail-open): say what happens instead. Not `Hay una fuga de decisión con 3 autoridades`,
+  but `La regla de comisión está repetida en 3 archivos; por favor, déjala en uno solo (fees.go).`
+- **Language**: Spanish by default. When the user asks for another one (`LANG=EN`), the texts to send are in that
+  language and **each one carries its Spanish clarification right below**, outside the block to copy
+  (`**En español:** …`): the same content in plain words, so the user knows exactly what they are sending.
 
 This blocker does not replace the code findings: still run the rest of the review and report
 them below the block in the technical evidence. The result cannot be ✅ Aprobado while this block is present.
@@ -3686,6 +3699,7 @@ The report language depends on the `LANG` parameter:
 - **No `LANG` or `ES`** → Spanish (default)
 - **`EN`** → English
 - Other codes → use that language
+- Any language other than Spanish → each text to send also carries its `**En español:** …` line below
 
 All prose (headings, descriptions, issue explanations, fix suggestions, verdict)
 MUST be in the target language. Code snippets, Go identifiers, file paths, and
@@ -3755,7 +3769,7 @@ do not let the skill drift into folklore.
 
 ## Working if (how the user can tell the run went well)
 
-- The report says Aprobado, No aprobado or Comment, with the literal texts to send and no technical explanation.
+- The report says Aprobado, No aprobado or Comment, tags the PR author, and gives the literal texts to send and no technical explanation.
 - The toolchain evidence (build, vet, test with coverage, lint) is in the technical evidence before any finding.
 - Every finding has `file:line`, the rule it breaks and a concrete replacement; BLOCKERs were verified.
 - `pr-fix`: the health check ran first, fixes went in a separate commit (no amend, no force-push),

@@ -54,7 +54,7 @@ Use the variant of the state, exactly this shape. The texts go in `text` blocks 
 **Texto para enviar**
 
 ```text
-Revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte.}
+@{autor}, revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por favor, actualiza go-bricks de v{actual} a v{última} en un PR aparte.}
 ```
 ````
 
@@ -70,7 +70,7 @@ Revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por fa
 **Texto para enviar**
 
 ```text
-{mensaje general, ≤300 caracteres}
+@{autor}, {mensaje general, ≤300 caracteres contando la etiqueta}
 ```
 
 **Qué pedir**
@@ -98,7 +98,7 @@ Revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por fa
 **Texto para enviar**
 
 ```text
-{mensaje general, ≤300 caracteres}
+@{autor}, {mensaje general, ≤300 caracteres contando la etiqueta}
 ```
 
 **Qué pedir**
@@ -112,6 +112,13 @@ Revisado y aprobado. Gracias por el trabajo. {si hay versión más nueva: Por fa
 **2. 🟡 Urgencia media — …**
 
 **3. 🟢 Urgencia baja — …**
+````
+
+`@{autor}` is the login of the PR author (rule: `SKILL.md`, Step 0.5c). When `LANG` is not Spanish, add below **every**
+`text` block, outside it, its clarification:
+
+````markdown
+**En español:** {lo mismo que dice el texto, en palabras sencillas}
 ````
 
 Order of `Qué pedir`: in No aprobado, conflicts, open threads, blockers, requested changes; in Comment, pending
