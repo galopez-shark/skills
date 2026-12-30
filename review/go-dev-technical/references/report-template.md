@@ -219,7 +219,7 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | `go test -race` | ✅/N/A | sólo si el diff toca concurrencia |
 | Modernización (`go fix -diff`) | ✅/❌/N/A | |
 | Vulnerabilidades alcanzables (`govulncheck`) | ✅/❌/⚠️ | {N} del PR / {M} ya en la base |
-| Impacto en llamadores y validaciones borradas | ✅/❌/N/A | |
+| Impacto en llamadores y validaciones borradas | ✅/❌/⚠️/N/A | |
 | CI en el último commit, Sonar incluido (Step 0.5c) | ✅/❌/⚠️/N/A | check en rojo y su causa |
 | Comentarios abiertos de CodeRabbit, Sonar y personas (Step 0.5c) | ✅/❌/⚠️ | {n} reales / {n} no aplican, con la razón de cada uno |
 | Mergeable contra la base (atraso / conflictos, Step 0.5b) | ✅/❌/⚠️ | commits de atraso; archivos en conflicto |
