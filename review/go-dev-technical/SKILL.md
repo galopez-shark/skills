@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.45.0"
+  version: "2.46.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -1215,7 +1215,7 @@ BRICKS=$(go list -m -f '{{.Dir}}' github.com/gaborage/go-bricks)
 grep -hE '^\s+[A-Z][A-Za-z0-9]*\(' "$BRICKS"/database/types/*.go | sed 's/^\s*//' | sort -u
 ```
 
-Inventory as of **go-bricks v0.76.0**. A construct in this table never justifies raw SQL; `≥` marks
+Inventory as of **go-bricks v0.77.0**. A construct in this table never justifies raw SQL; `≥` marks
 the version that introduced it, so check `go.mod` before asking for it:
 
 | Construct | Builder API |
@@ -1225,7 +1225,7 @@ the version that introduced it, so check `go.mod` before asking for it:
 | Aggregation | `GroupBy` · `Having` (≥ v0.74 it accepts only a string, a `RawExpression` or a `Filter`; prefer `Having(f.Gt(…))`) |
 | Paging, `ROWNUM` tricks | `Limit` · `Offset` · `Paginate(limit, offset)` — limit and offset, not page and size |
 | Row locking | `ForUpdate` · `ForUpdateNoWait` · `ForUpdateSkipLocked` (≥ v0.74). On Oracle a lock with `Limit`/`Offset` fails `ToSQL()` (`ErrRowLockWithPagination`) |
-| Conditions | `Eq` `NotEq` `Gt` `Gte` `Lt` `Lte` `Between` `In` `NotIn` `Like` `Null` `NotNull` `Regex` `RegexI` `NotRegex` `NotRegexI` `JSONContains` `And` `Or` `Not` `Raw`. ≥ v0.76 a nil filter fails `ToSQL()` (`ErrPredicateRequired`): call `Where` only when there is one |
+| Conditions | `Eq` `NotEq` `Gt` `Gte` `Lt` `Lte` `Between` `In` `NotIn` `Like` `Null` `NotNull` `Regex` `RegexI` `NotRegex` `NotRegexI` `JSONContains` `And` `Or` `Not` `Raw`. ≥ v0.76 a nil filter fails `ToSQL()` (`ErrPredicateRequired`): call `Where` only when there is one. ≥ v0.77 a blank `Raw` or string `Having` fails too (`ErrEmptyExpressionSQL`); older versions could run the `UPDATE`/`DELETE` with one condition fewer, so there a condition text that can be empty is a BLOCKER |
 | DB-side expression in `UPDATE SET` / `INSERT VALUES` / upsert (`SEQ.NEXTVAL`, `SYSDATE`, `NVL()`) | A `RawExpression` (`qb.Expr`/`MustExpr`) is **spliced inline**, no placeholder and no arg: `Set`, `SetMap`, `Values` (≥ v0.62), both `BuildUpsert` maps (≥ v0.72); `SetExpr(col, expr, args…)` (≥ v0.63) when the expression binds a value. Older versions bound it as a parameter |
 | Vendor timestamp / UUID | `BuildCurrentTimestamp()` · `BuildUUIDGeneration()` — vendor-aware, no hardcoded `SYSDATE` |
 | Upsert | `BuildUpsert(table, conflictCols, insertCols, updateCols)`; a partial unique index with `WithConflictPredicate(…)` (≥ v0.76) |
@@ -1546,6 +1546,15 @@ Check `module.go` if it's in the diff:
 - [ ] Config injection via `deps.Config.InjectInto` or `config:` struct tags
 - [ ] Provider modules initialized before consumer modules (check `Init` order)
 - [ ] Cross-module deps via interface injection, not concrete imports
+- [ ] **No module writes to `deps` or `deps.Config`**: every module shares them. Before v0.77 the
+      write silently reached every later module; from v0.77 the service **does not start**
+      (`shared dependencies changed: …`), so there it is a **BLOCKER**. The fix is a copy (clone its
+      maps and slices too) or a value set in configuration. Storing it (`m.deps = deps`) is fine:
+
+```bash
+# Likely writes; also read by hand a parameter with another name and `*deps.Config = …`
+grep -nE '[dD]eps\.[A-Za-z.]+(\[[^]]*\])?(\.[A-Za-z.]+)? *(=|\+=|\+\+)[^=]|(delete|clear|copy|slices\.Sort[A-Za-z]*|sort\.[A-Za-z]+)\(.*(Config|cfg)\.' <changed-files> --include='*.go' | grep -v _test.go
+```
 
 ### 4. Database patterns (SHOULD-FIX — repository phase)
 
@@ -2834,10 +2843,16 @@ go tool fix help         # list the registered analyzers
 ```
 
 Relevant fixers: `any` (`interface{}` → `any`), `rangeint` (3-clause loop →
-`for range n`), `slicescontains`, `slicessort`, `minmax`, `mapsloop`, `fmtappendf`,
+`for range n`), `slicescontains`, `slicessort`, `minmax`, `mapsloop`,
 `omitzero` (`omitempty` → `omitzero` on structs), `forvar` (redundant loop-var
 re-declaration, obsolete since Go 1.22), plus two real correctness checks:
-`hostport` (malformed `net.Dial` addresses) and `buildtag`.
+`hostport` (malformed `net.Dial` addresses) and `buildtag`. The Go 1.27 toolchain also has
+`errorsastype`, `waitgroupgo`, `stringsseq`, `atomictypes` and `slicesbackward`, and dropped
+`fmtappendf`: `fmt.Appendf` is no longer worth a finding.
+
+From that toolchain `go vet` also reports `fmt.Errorf("…: %w", p)` when `p` is a pointer to an error
+type declared on the value (`defeats errors.Is`). The caller's `errors.Is`/`errors.As` on the value
+type never matches, so the error takes the wrong branch: **SHOULD-FIX**, wrap the value (`*p`).
 
 Report as **NIT** — with two exceptions promoted to SHOULD-FIX:
 - `hostport` or `buildtag` findings — those are bugs, not style
@@ -3469,7 +3484,7 @@ is on 1.22, `wg.Go` (1.25) and `errors.AsType` (1.26) are not findings — they 
 **`go fix` is the authority for roughly half of these** — the `modernize` analyzer already
 rewrites `interface{}`→`any`, the 3-clause loop→`for i := range n`, `sort.Ints`→`slices.Sort`,
 the manual-search loop→`slices.Contains`, `min`/`max`, `slices.Clone`, `strings.Cut*`,
-`fmt.Appendf`, `omitzero`, `reflect.TypeFor`, and the now-redundant `item := item` loop copy.
+`omitzero`, `reflect.TypeFor`, and the now-redundant `item := item` loop copy.
 Phase 0 already runs it. **Do not hand-report what `go fix -diff` printed** — that is a
 duplicate finding, and the fix is mechanical. What follows is the residue no tool catches:
 
@@ -3618,6 +3633,7 @@ For each piece of custom code in the PR, ask:
 | Custom health check | the framework's `/health` and `/ready` probes | `$BRICKS/app/` |
 | Custom middleware | `server.MiddlewareFunc` | `$BRICKS/server/handler.go` |
 | Home-made idempotency when publishing | `app.OutboxEvent.DedupKey` (≥ v0.76) | `$BRICKS/app/module.go` |
+| Own WebSocket server (upgrade, ping loop, connection limits) | `websocket.Handle` with a `Session` (≥ v0.77) | `$BRICKS/websocket/websocket.go` |
 | Raw SQL JOIN as const | `InnerJoinOn()`, `LeftJoinOn()` + `JoinFilter` (`jf.EqColumn()`, `jf.Eq()`) | `$BRICKS/database/types/interfaces.go` |
 | Raw SQL WHERE with complex conditions | `f.Raw(condition, args...)` with parameterized values | `$BRICKS/database/internal/builder/filter.go` |
 | Raw SQL expressions (COUNT, TO_CHAR, CASE) | `qb.Expr(sql, alias)`, `qb.MustExpr(sql, alias)` | `$BRICKS/database/types/expression.go` |

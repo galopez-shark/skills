@@ -56,3 +56,7 @@ PRD / spec / ticket generators (our flow starts from Jira), the plugin packaging
 | 2026-12-29 | [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) | At least 3 evaluation cases; `SKILL.md` under 500 lines | Not adopted yet |
 | 2026-12-29 | [clean-code-skills](https://github.com/ertugrul-dmr/clean-code-skills) | Unnamed numbers, commented-out code, one parameter limit | `review` check 22. Left out: 3-argument limit, exceptions, class rules |
 | 2026-12-29 | [uncle-bob-craft](https://raw.githubusercontent.com/sickn33/antigravity-awesome-skills/main/skills/uncle-bob-craft/SKILL.md) | Say the concrete risk, not the principle | `review` literal texts |
+| 2026-12-29 | [go-bricks v0.77.0](https://github.com/gaborage/go-bricks/releases/tag/v0.77.0) | Blank raw condition refused, `deps` read-only at startup, `websocket` package | `shared/sql-builder.md`, `review` check 3 and discovery table, construction rules |
+| 2026-12-29 | [Go 1.27 release notes](https://go.dev/doc/go1.27) | New and removed `go fix` rewrites; `go vet` catches `%w` on a pointer | `review` check 16 |
+| 2026-12-29 | [golangci-lint changelog](https://golangci-lint.run/docs/product/changelog/) (v2.16.0) | `iface` `unusedmethod`, new `revive` rules | Nothing to change: the skill uses each project's own config |
+| 2026-12-29 | [Interface segregation in Go](https://rednafi.com/go/interface-segregation/) | Small interface declared where it is used | Already in construction rules; candidate for `review` check 19b |
