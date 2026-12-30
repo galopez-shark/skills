@@ -1549,11 +1549,11 @@ Check `module.go` if it's in the diff:
 - [ ] **No module writes to `deps` or `deps.Config`**: every module shares them. Before v0.77 the
       write silently reached every later module; from v0.77 the service **does not start**
       (`shared dependencies changed: …`), so there it is a **BLOCKER**. The fix is a copy (clone its
-      maps and slices too) or a value set in configuration. Storing it (`m.deps = deps`) is fine:
+      maps, slices and pointed-to values too) or a value set in configuration. Storing it (`m.deps = deps`) is fine:
 
 ```bash
 # Likely writes; also read by hand a parameter with another name and `*deps.Config = …`
-grep -nE '[dD]eps\.[A-Za-z.]+(\[[^]]*\])?(\.[A-Za-z.]+)? *(=|\+=|\+\+)[^=]|(delete|clear|copy|slices\.Sort[A-Za-z]*|sort\.[A-Za-z]+)\(.*(Config|cfg)\.' <changed-files> --include='*.go' | grep -v _test.go
+grep -nE '[dD]eps\.[A-Za-z.]+(\[[^]]*\])?(\.[A-Za-z.]+)? *(\+\+|--|[-+*/|&]?=([^=]|$))|(delete|clear|copy|slices\.Sort[A-Za-z]*|sort\.[A-Za-z]+)\(.*(Config|cfg)\.' <changed-files> --include='*.go' | grep -v _test.go
 ```
 
 ### 4. Database patterns (SHOULD-FIX — repository phase)
@@ -2851,8 +2851,9 @@ re-declaration, obsolete since Go 1.22), plus two real correctness checks:
 `fmtappendf`: `fmt.Appendf` is no longer worth a finding.
 
 From that toolchain `go vet` also reports `fmt.Errorf("…: %w", p)` when `p` is a pointer to an error
-type declared on the value (`defeats errors.Is`). The caller's `errors.Is`/`errors.As` on the value
-type never matches, so the error takes the wrong branch: **SHOULD-FIX**, wrap the value (`*p`).
+type declared on the value (`defeats errors.Is`). An `errors.Is`/`errors.As` on the value type never
+matches, so the error takes the wrong branch: **SHOULD-FIX**. Read the callers first: if they match the
+value, wrap `*p`; if they match the pointer, keep `p` and declare `Error()` on the pointer.
 
 Report as **NIT** — with two exceptions promoted to SHOULD-FIX:
 - `hostport` or `buildtag` findings — those are bugs, not style

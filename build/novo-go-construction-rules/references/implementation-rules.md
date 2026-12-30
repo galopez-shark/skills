@@ -21,7 +21,8 @@ Before writing ANY code in any phase:
   go-bricks: use it only where the repo already has it
 - Logging → `logger.Logger` (zerolog-based)
 - Config injection → `deps.Config.InjectInto`. `deps` and `deps.Config` are read-only: from v0.77 a
-  module that writes to them stops startup. To adjust a section, copy it and clone its maps and slices
+  module that writes to them stops startup. To adjust a section, copy it and clone its maps, slices
+  and pointed-to values
 - WebSocket routes → `websocket.Handle` with a `Session` (≥ v0.77)
 - Module system → `app.Module` interface
 - Test helpers → `fixtures.NewMockRows`, `mocks.MockDatabase`, `mocks.MockTx`
