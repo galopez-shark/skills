@@ -219,6 +219,7 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | `go test -race` | ✅/N/A | sólo si el diff toca concurrencia |
 | Modernización (`go fix -diff`) | ✅/❌/N/A | |
 | Vulnerabilidades alcanzables (`govulncheck`) | ✅/❌/⚠️ | {N} del PR / {M} ya en la base |
+| Versión de Go con los últimos parches de seguridad (Step 0.2b) | ✅/❌/⚠️ | go{actual} / go{último}; nota, no cambia el resultado |
 | Impacto en llamadores y validaciones borradas | ✅/❌/⚠️/N/A | |
 | CI en el último commit, Sonar incluido (Step 0.5c) | ✅/❌/⚠️/N/A | check en rojo y su causa |
 | Comentarios abiertos de CodeRabbit, Sonar y personas (Step 0.5c) | ✅/❌/⚠️ | {n} reales / {n} no aplican, con la razón de cada uno |
@@ -228,6 +229,7 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | rawQuery / SQL safety | ✅/❌/⚠️ | |
 | `// SECURITY: Manual SQL review completed` en cada door raw-SQL | ✅/❌/N/A | {N} hits en el diff / {M} sin anotar |
 | Logs PCI (PAN/CVV/exp/token, `Principal`, panic por `%T`) | ✅/❌/⚠️ | |
+| Secretos comparados en tiempo constante | ✅/❌/N/A | |
 | Sin llamados a stored procedures | ✅/❌ | BLOCKER si hay SP |
 | Límites de capa correctos | ✅/❌/⚠️ | |
 | Cableado de módulo | ✅/N/A | |
