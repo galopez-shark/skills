@@ -3,7 +3,7 @@
 > Loaded on demand from `SKILL.md`. Everything here is binding exactly as if it were inline.
 
 Finds the PRs that are waiting for **my** review, tells **new** reviews from **re-reviews**,
-decides **`quick` or `full`** for each from the PR itself, and works through the **whole queue in a rolling window of 3**:
+reviews **every one at `full` level**, and works through the **whole queue in a rolling window of 3**:
 it launches the first 3 reviews, and each time one finishes it immediately starts the next one, until the
 queue is empty. One confirmation up front. It never posts to GitHub: the review
 reports stay local and the user submits any review.
@@ -51,12 +51,10 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
 5. **Decide the level** for each PR (printed with its reason; the user may override):
    - **Re-review → `full`, always.** Closing the loop needs check 18c (did the fix really address each
      comment) and only a full review can `APPROVE`.
-   - **Nuevo → `quick` only when every changed file is documentation** (`*.md`, `docs/**`) **and**
-     additions + deletions ≤ 400. Anything else (any `.go`, `.sql`, `go.mod`, `*.yml`/config, scripts, CI)
-     → `full`.
-   - Say for every `quick` PR: "no puede aprobar; si quieres aprobar, lo corro en `full`".
-   - The review itself still elevates a `quick` to `full` when its own triage finds risk (money path, `Raw`
-     SQL, PCI, bus, >400 lines); that is not decided here.
+   - **Nuevo → `full` too**, whatever its size or files. A documentation PR is compared with the code and the rest of
+     the documents.
+   - `quick` only when the user asks for it for a given PR. Say then: "no puede aprobar; para aprobar hay que correrlo
+     en `full`". The review itself still elevates it to `full` when its own triage finds risk.
 6. **Order the whole queue.** All **Re-review** first (oldest `updatedAt` first — an author is waiting), then
    **Nuevo** (oldest first). Every candidate that is not skipped gets a position (`1`, `2`, …); nothing is
    left out of the run.
@@ -77,9 +75,15 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
      checklist. Do NOT post, comment, approve, request changes or push anything on GitHub; the report stays in
      the local file. Name the file `pr-<repo>-<N>-review.md` so reports of different repos never overwrite each
      other (its technical evidence is `pr-<repo>-<N>-review-tecnico.md`)."
-   - "Return only: PR, level used (and whether it was elevated), mode, result (✅ Aprobado / ⛔ No aprobado /
+   - "Give this PR the same depth as if it were the only one: read the changed files whole, not only the diff, and do
+     not finish early because other PRs are waiting."
+   - "Return only: PR, level used (and whether it was elevated), mode, the Step 0.3c counts (`{N} cambios a propósito,
+     {M} detectados, {K} sin detectar`), the check 23 counts, any `❌ NO EJECUTADO` row, result (✅ Aprobado / ⛔ No aprobado /
      💬 Comment), the `En GitHub` value, the report file path and, verbatim, the text to send, complete (its
-     `go-bricks` section included, and its `En español` line when the language is another). No technical explanation."
+     `go-bricks` section included when it has one, and its `En español` line when the language is another). No technical explanation."
+   **A ✅ Aprobado without the evidence of rule 7 is not accepted.** Open its technical evidence file; if the Step 0.3c
+   or check 23 row is missing or empty, or a row is `❌ NO EJECUTADO`, ask that same sub-agent to complete it. If it
+   still cannot, the result is 💬 Comment with what is missing under `Falta verificar`.
    A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
    one); never retry silently and never let one failure stall the queue.
 9. **Show progress at every completion**, one compact block (not the whole detail again):
@@ -108,6 +112,7 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
 | Level decided with a reason | level + reason per PR |
 | Whole queue ordered, window of 3 respected | the ordered queue and, per completion, the progress block (never >3 running) |
 | Queue confirmed by the user | the user's answer |
+| Every ✅ Aprobado backed by its evidence | per PR, the Step 0.3c and check 23 counts |
 | Reviews run, nothing posted to GitHub | the report paths; no `gh` write call |
 
 A step with no evidence is `❌ NO EJECUTADO`; never omitted, never `✅`.

@@ -68,9 +68,8 @@ One shape for the three states. The block to copy is always a single `text` bloc
 ```
 ````
 
-- Leave out every section with no points, **except `go-bricks`**, which is in the three states and says
-  `Bien aprovechado y en la última versión.` when there is nothing to suggest.
-- ✅ Aprobado is only the greeting and `go-bricks`.
+- Leave out every section with no points, `go-bricks` included: if it is used well and on the latest version, it is not mentioned.
+- ✅ Aprobado is only the greeting, plus `go-bricks` when there is something to change or upgrade.
 - Greetings, order, urgency and what goes in each section: `SKILL.md`, Step 0.5c.
 - When `LANG` is not Spanish, add below the block, outside it: `**En español:** {los mismos puntos, en palabras sencillas}`.
 
@@ -215,6 +214,7 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | `go build ./...` | ✅/❌/⚠️ | |
 | `go vet ./...` | ✅/❌/⚠️ | |
 | `go test ./...` | ✅/❌/⚠️ | cobertura por paquete tocado |
+| Pruebas puestas a prueba (Step 0.3c) | ✅/❌/⚠️/N/A | {N} cambios a propósito, {M} detectados, {K} sin detectar; lista con `file:line` debajo de la tabla |
 | `golangci-lint run ./...` | ✅/❌/⚠️ | comparado contra `origin/main` |
 | `go test -race` | ✅/N/A | sólo si el diff toca concurrencia |
 | Modernización (`go fix -diff`) | ✅/❌/N/A | |
@@ -270,7 +270,8 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | Oportunidades go-bricks | ✅/❌ | {N} encontradas |
 | **Scope** | | |
 | Scope contenido | ✅/❌ | |
-| Hallazgos puestos a prueba (check 18a) | ✅/⚠️ | {N} descartados: {qué — por qué} |
+| Documentos del repo contra el cambio (check 23) | ✅/❌/⚠️ | {N} documentos comparados, {M} contradicciones |
+| Hallazgos puestos a prueba (check 18a) | ✅/⚠️ | {N} descartados; cada uno con su razón y su evidencia debajo de la tabla |
 | Justificaciones del autor honradas | ✅/⚠️ | ⚠️ si no pude leer los comentarios del PR |
 
 </details>
