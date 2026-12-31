@@ -685,7 +685,8 @@ curl -fsS https://proxy.golang.org/golang.org/toolchain/@v/list | grep -oE 'go1\
 
 An older patch → one NIT line, `Go {current} → {latest patch}`; it does not change the result. A minor
 that is not in the output no longer gets security fixes: say so in that line. An image tag without a patch
-(`golang:1.27`) already takes the latest one at each build. Output empty → `⚠️ NO VERIFICADO`.
+(`golang:1.27`) proves nothing, because the build may reuse an old cached image: read the version from the
+build log. Not readable, or output empty → `⚠️ NO VERIFICADO`.
 
 The call site of each row is in the `.json` file, in the last entry of its `trace`.
 
@@ -3038,14 +3039,16 @@ Also flag:
 T=CardsService; PKG=internal/accounts        # the interface, and the package that receives it
 DEF=$(grep -rlE "^type $T interface" --include='*.go' internal/ | head -1)
 sed -n "/^type $T interface/,/^}/p" "$DEF" | grep -oE '^[[:space:]]+[A-Z][A-Za-z0-9]*\(' | tr -d ' \t(' \
-  | while read -r m; do echo "$(grep -rhE "\.$m\(" "$PKG" --include='*.go' --exclude='*_test.go' | wc -l) $m"; done
+  | while read -r m; do echo "$(grep -rhE "\.$m([^A-Za-z0-9_]|$)" "$PKG" --include='*.go' --exclude='*_test.go' | wc -l) $m"; done
 ```
 
-      Rows with 0 are what it does not need. Several, or a fake full of empty methods → propose an
-      interface with only the used methods, declared **in the consuming package** (the pattern is in
-      `novo-go-construction-rules` → `references/data-access-patterns.md`). Leave alone: go-bricks
-      interfaces, a module's own handler → service contract, a subset several modules share, and one
-      spare method. Embedded interfaces are not listed: read those
+The counts are candidates: the search does not know the receiver, so `other.Close()` counts too. Read the
+0 rows and confirm by hand, also in embedded interfaces, which are not listed. Several unused methods, or
+a fake full of empty ones → propose an interface with only the used methods, declared **in the consuming
+package** (pattern in `novo-go-construction-rules` → `references/data-access-patterns.md`). Leave alone:
+go-bricks interfaces, a module's own handler → service contract, a subset several modules share, and one
+spare method.
+
 - [ ] **Threaded through ≥3 call levels** without any level inspecting it (handler holds
       it only to forward to service, service only to forward to client)
 - [ ] A **string parameter nobody validates** on the way down (`authHeader string` passed
