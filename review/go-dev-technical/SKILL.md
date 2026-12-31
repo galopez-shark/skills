@@ -869,7 +869,7 @@ gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(
 
 The same commit can hold two runs of one workflow: a newer run cancels the older one, whose checks stay listed as
 `cancelled` or `failure`. Leave out every check whose suite id is `replaced`: only the newest run of each workflow
-counts, green or red. The runs of all pages are joined before choosing the newest (`--paginate --slurp`).
+**and event** counts, green or red (a `push` run does not replace a `pull_request` one: both count). The runs of all pages are joined before choosing the newest (`--paginate --slurp`).
 When the check list reaches 100, read the next page (`&page=2`) before deciding.
 
 | CI on the head | Counts as |
