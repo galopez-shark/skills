@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.48.0"
+  version: "2.48.1"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -760,6 +760,8 @@ run the tests, put it back.
    go test ./<changed-pkg>/... ./<callers>/...      # FAIL = the tests notice · ok = nobody notices · build failed = does not count
    git diff --quiet || git restore .                # only inside the review worktree, never in the user's checkout
    ```
+   Read **which** test failed and why: it counts as noticed only when that test checks what you broke, and passes again
+   once the file is restored. A flaky test or a failure for another reason does not count; run that break again.
    Use `-tags` or the repo's own target when the tests that cover it are integration tests. If those cannot run here,
    that change is `NO VERIFICADO`, not a survivor.
 
@@ -842,11 +844,16 @@ counts (say it is outdated: the line moved, but nobody closed or answered it).
 
 ```bash
 SHA=$(gh api repos/<owner>/<repo>/pulls/<N> --jq .head.sha)
-gh api "repos/<owner>/<repo>/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[]|[.id,.name,.status,.conclusion,.details_url]|@tsv'
+gh api "repos/<owner>/<repo>/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[]|[.check_suite.id,.id,.name,.status,.conclusion,.details_url]|@tsv'
+gh api "repos/<owner>/<repo>/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs|group_by([.workflow_id,.event])[]|sort_by(.run_number)|(.[-1]|["current",.check_suite_id,.name,.status,.conclusion]),(.[:-1][]|["replaced",.check_suite_id,.name,.status,.conclusion])|@tsv'
 gh api "repos/<owner>/<repo>/commits/$SHA/status?per_page=100" --jq '.statuses[]|[.context,.state,.description,.target_url]|@tsv'
 gh api "repos/<owner>/<repo>/check-runs/<id>/annotations"      # why it failed, with file and line (Sonar issues too)
 gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(.user.type=="Bot")|[.user.login,.body]|@tsv'   # Sonar and CodeRabbit summaries
 ```
+
+The same commit can hold two runs of one workflow: a newer run cancels the older one, whose checks stay listed as
+`cancelled` or `failure`. Leave out every check whose suite id is `replaced`: only the newest run of each workflow
+counts, green or red. When either list reaches 100, read the next page (`&page=2`) before deciding.
 
 | CI on the head | Counts as |
 |---|---|
@@ -854,7 +861,7 @@ gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(
 | Red, but proven not to come from this PR (the same check is red on the base branch for the same reason) | `Falta verificar`: say so and who can fix it. Not the author's fault, still never ✅ Aprobado |
 | Running or queued | `Falta verificar`: `Falta que termine {check}.` |
 | Could not be read | `NO VERIFICADO` → `Falta verificar` |
-| `cancelled` or `stale` | `Falta verificar`: ask to run it again |
+| `cancelled` or `stale` in the newest run | `Falta verificar`: ask to run it again |
 | Green, `skipped` or `neutral` | nothing to say |
 | The repo has no CI | nothing to ask; the technical evidence says `sin CI` |
 

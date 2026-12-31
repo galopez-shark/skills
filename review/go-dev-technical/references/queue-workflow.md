@@ -82,8 +82,10 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
      💬 Comment), the `En GitHub` value, the report file path and, verbatim, the text to send, complete (its
      `go-bricks` section included when it has one, and its `En español` line when the language is another). No technical explanation."
    **A ✅ Aprobado without the evidence of rule 7 is not accepted.** Open its technical evidence file; if the Step 0.3c
-   or check 23 row is missing or empty, or a row is `❌ NO EJECUTADO`, ask that same sub-agent to complete it. If it
-   still cannot, the result is 💬 Comment with what is missing under `Falta verificar`.
+   or check 23 row is missing or empty, if a row is `❌ NO EJECUTADO`, or if Step 0.3c counts fewer breaks than it asks
+   for (5, or every candidate when there are fewer) and does not say why, ask that same sub-agent to complete it. If it
+   still cannot, the result is 💬 Comment with what is missing under `Falta verificar`: ask it to rewrite the report
+   file too (result, `En GitHub` and text to send), so step 10 never prints an approval text for that PR.
    A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
    one); never retry silently and never let one failure stall the queue.
 9. **Show progress at every completion**, one compact block (not the whole detail again):
