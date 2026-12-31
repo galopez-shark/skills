@@ -168,6 +168,23 @@ nada abierto, una línea `✅ Sin conflictos, CI en verde y sin hilos abiertos`;
 
 ---
 
+### 🐞 Búsqueda de errores reales (check 27)
+
+> Una fila por función nueva o cambiada, también cuando no hay error. El caso es concreto, nunca "casos borde".
+
+| `file:line` | Filas aplicadas | Caso más peligroso que probé | Qué pasa | Evidencia |
+|---|---|---|---|---|
+| `refund.go:75` | a, b, d | el cliente se desconecta después de devolver el dinero | ❌ no se guarda y el reintento devuelve dos veces | test temporal / `refund.go:75` → `store.go:40` |
+
+### 🔌 Contratos externos (check 28)
+
+| Llamada | Punto | Código (`file:line`) | Fuente oficial (cita y versión) | Resultado |
+|---|---|---|---|---|
+| `POST /refunds` | códigos de éxito | `refund.go:41` solo 200 | guía v3 §4.2: "201 Created" | ❌ |
+| `POST /refunds` | estados | `status.go:12` | no la encontré | ⚠️ NO VERIFICADO |
+
+---
+
 ### 🔒 Auditoría rawQuery / SQL
 
 | # | Archivo | Tipo | Riesgo | Detalle |
@@ -214,6 +231,8 @@ Va **aparte** de los hallazgos de estándares; no se mezcla ni se reordena con e
 | `go build ./...` | ✅/❌/⚠️ | |
 | `go vet ./...` | ✅/❌/⚠️ | |
 | `go test ./...` | ✅/❌/⚠️ | cobertura por paquete tocado |
+| Búsqueda de errores reales (check 27) | ✅/❌/⚠️ | {N} funciones revisadas, {K} errores, {J} sin confirmar; tabla propia |
+| Contratos externos contra su fuente oficial (check 28) | ✅/❌/⚠️/N/A | {N} comparados, {M} diferencias, {K} sin fuente; tabla propia |
 | Pruebas puestas a prueba (Step 0.3c) | ✅/❌/⚠️/N/A | {N} cambios a propósito, {M} detectados, {K} sin detectar; lista con `file:line` debajo de la tabla |
 | `golangci-lint run ./...` | ✅/❌/⚠️ | comparado contra `origin/main` |
 | `go test -race` | ✅/N/A | sólo si el diff toca concurrencia |
@@ -310,6 +329,6 @@ Tolerado a propósito (duplicación accidental, no misma razón de cambio): {lis
 
 ### Checklist de la revisión
 
-{Fast-path 1-10 y checks 1-26: ejecutado con su evidencia, N/A con razón, o `❌ NO EJECUTADO`; más las filas de Step 0.5c, Step 0.5d,
+{Fast-path 1-10 y checks 1-28: ejecutado con su evidencia, N/A con razón, o `❌ NO EJECUTADO`; más las filas de Step 0.5c, Step 0.5d,
 archivos sobrescritos y `code` lanzado}
 ```
