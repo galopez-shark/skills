@@ -861,7 +861,7 @@ counts (say it is outdated: the line moved, but nobody closed or answered it).
 ```bash
 SHA=$(gh api repos/<owner>/<repo>/pulls/<N> --jq .head.sha)
 gh api "repos/<owner>/<repo>/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[]|[.check_suite.id,.id,.name,.status,.conclusion,.details_url]|@tsv'
-gh api "repos/<owner>/<repo>/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs|group_by([.workflow_id,.event])[]|sort_by(.run_number)|(.[-1]|["current",.check_suite_id,.name,.status,.conclusion]),(.[:-1][]|["replaced",.check_suite_id,.name,.status,.conclusion])|@tsv'
+gh api --paginate --slurp "repos/<owner>/<repo>/actions/runs?head_sha=$SHA&per_page=100" | jq -r '[.[].workflow_runs[]]|group_by([.workflow_id,.event])[]|sort_by(.run_number)|(.[-1]|["current",.check_suite_id,.name,.status,.conclusion]),(.[:-1][]|["replaced",.check_suite_id,.name,.status,.conclusion])|@tsv'
 gh api "repos/<owner>/<repo>/commits/$SHA/status?per_page=100" --jq '.statuses[]|[.context,.state,.description,.target_url]|@tsv'
 gh api "repos/<owner>/<repo>/check-runs/<id>/annotations"      # why it failed, with file and line (Sonar issues too)
 gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(.user.type=="Bot")|[.user.login,.body]|@tsv'   # Sonar and CodeRabbit summaries
@@ -869,7 +869,8 @@ gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(
 
 The same commit can hold two runs of one workflow: a newer run cancels the older one, whose checks stay listed as
 `cancelled` or `failure`. Leave out every check whose suite id is `replaced`: only the newest run of each workflow
-counts, green or red. When either list reaches 100, read the next page (`&page=2`) before deciding.
+counts, green or red. The runs of all pages are joined before choosing the newest (`--paginate --slurp`).
+When the check list reaches 100, read the next page (`&page=2`) before deciding.
 
 | CI on the head | Counts as |
 |---|---|

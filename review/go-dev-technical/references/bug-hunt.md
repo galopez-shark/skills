@@ -9,8 +9,9 @@ the production code to find the input, the order or the answer that makes it fai
 
 ## Check 27 — Hunt real bugs (BLOCKER / SHOULD-FIX)
 
-1. **List what to hunt.** Every production function the PR adds or changes that decides, writes, calls another system or
-   answers a client, and every script or CI check that guards something. Read each one **whole, with its callers and what it calls**, not only the lines of the diff.
+1. **List what to hunt.** Every production function the PR adds or changes, without exception: the ones that decide,
+   calculate, write, call another system or answer a client, and also a small helper. Add every script or CI check that
+   guards something. Read each one **whole, with its callers and what it calls**, not only the lines of the diff.
 2. **Walk each one through the table.** For every row that can apply, write the concrete case (input, order or moment)
    and follow it line by line until you know what comes out. "Looks fine" is not a result.
 
