@@ -4,6 +4,7 @@ s(){ printf '\n##### %s\n' "$1" >> $OUT; shift; grep -rnE "$@" $SCOPE --include=
 s SQL-INJECTION      'fmt\.(Sprintf|Fprintf)\(.*(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)|"[^"]*(SELECT|WHERE)[^"]*" *\+|strings\.(Replace|ReplaceAll)\(.*(SELECT|WHERE)'
 s SQL-RAW-ESCAPE     'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{|(^|[^A-Za-z0-9_])(Prefix|Suffix|Options)\('
 s LOG-PCI            'recover\(\)|\.Interface\(|WithFields\(|Msgf\(.*%[vsq]|(pan|cvv|cvc|expir|cardToken|cardNumber)[A-Za-z_]* *[:=]'
+s SECRET-COMPARE -i  '(signature|hmac|digest|api_?key|secret|passw(or)?d|token)[a-z0-9_]*(\(\))? *(==|!=) *([^ n"0-9]|n[^i])|(==|!=) *[a-z0-9_.]*(signature|hmac|digest|api_?key|secret|passw(or)?d|token)[a-z0-9_]*([^a-z0-9_.(]|$)|(bytes\.Equal|EqualFold|DeepEqual)\(.*(signature|hmac|digest|api_?key|secret|passw(or)?d|token)'
 s CTX-DETACH         'context\.Background\(\)|context\.TODO\(\)|WithoutCancel\('
 s STORED-PROC        'CALL |EXECUTE |BEGIN.*END;|[a-z_]+\.[a-z_]+\.[a-z_]+\('
 s REINVENTED-TYPES   'sql\.(DB|Open|Conn)|http\.(Client|Get|Post)\{?|echo\.Context|log\.(Printf|Println)|fmt\.Print'

@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.46.0"
+  version: "2.47.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -474,6 +474,11 @@ what is broken** — then reason about what the toolchain cannot see. See
    - **BLOCKER** — `recover()` rendering the value with `%v`/`%s`/`%q`/`%+v` (or `Msgf`,
      `Interface(…, r)`, `fmt.Errorf("…%v", r)`) instead of the type with `%T` (ADR-081). A bare
      `panic(req)` carries the payload; only its type is safe to log or to turn into an error
+   - **BLOCKER** — a secret received from outside (webhook signature, HMAC, API key, token) compared with
+     `==`, `!=` or `bytes.Equal` (sweep section `SECRET-COMPARE`): the comparison stops at the first
+     different byte, so its duration helps guess the value. Use `hmac.Equal(got, want)` on the decoded
+     bytes, or `subtle.ConstantTimeCompare(a, b) == 1`; for a password, the verify function of its hash.
+     Not a finding: a check for empty, a token *type*, or two values that never leave the service
 4. **Correctness**: edge cases, error paths, money math (integer minor units)
 5. **Contracts**: API compatibility, response codes, DB migration safety
 6. **Tests**: coverage on changed code — **floor 70%, goal 85%** — error paths covered
@@ -667,6 +672,20 @@ then comm -23 /tmp/rv-vuln-pr.tsv /tmp/rv-vuln-base.tsv      # what this PR intr
 else echo 'NO VERIFICADO: govulncheck did not complete'; fi
 git worktree remove --force "$WT_BASE"
 ```
+
+Also compare the Go version that builds the service with the latest patch of its minor. Go fixes its own
+security holes only in patches (1.27.5 fixed six, in `net/http`, `encoding/json` and others):
+
+```bash
+grep -E '^(go|toolchain) ' "$WT/go.mod"
+git -C "$WT" grep -nE '^FROM .*golang:|go-version' -- '*Dockerfile*' '.github/workflows/*'   # what really builds it
+curl -fsS https://proxy.golang.org/golang.org/toolchain/@v/list | grep -oE 'go1\.[0-9]+\.[0-9]+\.linux-amd64' \
+  | sed 's/\.linux-amd64//' | sort -uV | awk -F. '{l[$2]=$0} END{for(m in l) print l[m]}' | sort -V | tail -2   # supported minors
+```
+
+An older patch → one NIT line, `Go {current} → {latest patch}`; it does not change the result. A minor
+that is not in the output no longer gets security fixes: say so in that line. An image tag without a patch
+(`golang:1.27`) already takes the latest one at each build. Output empty → `⚠️ NO VERIFICADO`.
 
 The call site of each row is in the `.json` file, in the last entry of its `trace`.
 
@@ -1038,6 +1057,7 @@ s(){ printf '\n##### %s\n' "$1" >> $OUT; shift; grep -rnE "$@" $SCOPE --include=
 s SQL-INJECTION      'fmt\.(Sprintf|Fprintf)\(.*(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)|"[^"]*(SELECT|WHERE)[^"]*" *\+|strings\.(Replace|ReplaceAll)\(.*(SELECT|WHERE)'
 s SQL-RAW-ESCAPE     'f\.Raw\(|jf\.Raw\(|database\.Raw\(|SetExpr\(|Having\(|MustExpr\(|[.]Expr\(|RawExpression\{|(^|[^A-Za-z0-9_])(Prefix|Suffix|Options)\('
 s LOG-PCI            'recover\(\)|\.Interface\(|WithFields\(|Msgf\(.*%[vsq]|(pan|cvv|cvc|expir|cardToken|cardNumber)[A-Za-z_]* *[:=]'
+s SECRET-COMPARE -i  '(signature|hmac|digest|api_?key|secret|passw(or)?d|token)[a-z0-9_]*(\(\))? *(==|!=) *([^ n"0-9]|n[^i])|(==|!=) *[a-z0-9_.]*(signature|hmac|digest|api_?key|secret|passw(or)?d|token)[a-z0-9_]*([^a-z0-9_.(]|$)|(bytes\.Equal|EqualFold|DeepEqual)\(.*(signature|hmac|digest|api_?key|secret|passw(or)?d|token)'
 s CTX-DETACH         'context\.Background\(\)|context\.TODO\(\)|WithoutCancel\('
 s STORED-PROC        'CALL |EXECUTE |BEGIN.*END;|[a-z_]+\.[a-z_]+\.[a-z_]+\('
 s REINVENTED-TYPES   'sql\.(DB|Open|Conn)|http\.(Client|Get|Post)\{?|echo\.Context|log\.(Printf|Println)|fmt\.Print'
@@ -3011,6 +3031,21 @@ Verdict table:
 
 Also flag:
 
+- [ ] **An interface wider than its consumer** (SOLID's I): the consumer depends on methods it never
+      calls, so its tests must fake them and it changes when they do. Count, don't guess:
+
+```bash
+T=CardsService; PKG=internal/accounts        # the interface, and the package that receives it
+DEF=$(grep -rlE "^type $T interface" --include='*.go' internal/ | head -1)
+sed -n "/^type $T interface/,/^}/p" "$DEF" | grep -oE '^[[:space:]]+[A-Z][A-Za-z0-9]*\(' | tr -d ' \t(' \
+  | while read -r m; do echo "$(grep -rhE "\.$m\(" "$PKG" --include='*.go' --exclude='*_test.go' | wc -l) $m"; done
+```
+
+      Rows with 0 are what it does not need. Several, or a fake full of empty methods → propose an
+      interface with only the used methods, declared **in the consuming package** (the pattern is in
+      `novo-go-construction-rules` → `references/data-access-patterns.md`). Leave alone: go-bricks
+      interfaces, a module's own handler → service contract, a subset several modules share, and one
+      spare method. Embedded interfaces are not listed: read those
 - [ ] **Threaded through ≥3 call levels** without any level inspecting it (handler holds
       it only to forward to service, service only to forward to client)
 - [ ] A **string parameter nobody validates** on the way down (`authHeader string` passed
