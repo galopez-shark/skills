@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.47.0"
+  version: "2.48.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -61,6 +61,7 @@ cannot need it.
 |---|---|---|---|
 | 1 | Resolve the PR ref (`git fetch origin refs/pull/<N>/head`) | seconds | A wrong branch means a wrong review. Never guess |
 | 2 | **Phase 0** — worktree, `build` / `vet` / `test -cover` / `golangci-lint` / `go fix` | minutes | The toolchain finds what reading cannot. Never opine on an uncompiled diff |
+| 2a | **Step 0.3c break the code on purpose** — one change at a time, run the tests, restore | minutes | Green tests prove nothing until one of them fails for the right reason |
 | 2b | **Step 0.5b mergeability** — `git merge-tree` against the base, commits behind | seconds | A PR that conflicts cannot land, however clean its code. Catches stacked PRs whose parent was squash-merged |
 | 2c | **Step 0.5c CI and open feedback** — CI checks (Sonar included), unresolved threads (humans, CodeRabbit, other bots), `CHANGES_REQUESTED` | seconds | A red CI or unclosed feedback means the PR is not ready, so it is never Aprobado |
 | 2d | **Step 0.5d repo principles** — `CLAUDE.md`, `docs/SECURITY.md`, `PRODUCT.md`, `DESIGN.md` from the base branch | seconds | The repo's own decisions calibrate what is a defect; cited in findings, never waive the security floor |
@@ -73,7 +74,7 @@ cannot need it.
 | 9 | **Phase 4** go-bricks discovery · **Phase 5** scope & evidence (17-18) | minutes | What the PR could have used; then verify every finding carries `file:line` |
 | 10 | Write the report and its technical evidence — read `references/report-template.md` **now**, not earlier | minutes | Loading the template before the findings exist only costs context |
 
-**Six rules that override anything below.** They are the ones that fail a review when broken:
+**Seven rules that override anything below.** They are the ones that fail a review when broken:
 
 1. **Phase 0 always.** A review that never compiled the diff reports what the reviewer imagined.
 2. **Every finding carries `file:line` + a concrete failure scenario + a fix.** No exceptions.
@@ -85,11 +86,16 @@ cannot need it.
    the evidence of each (review: Fast-path rows 1-10 and checks 1-26 as run/N-A-with-reason;
    scan: its phases; pr-fix: the table in `references/pr-fix-workflow.md`; queue: the table in `references/queue-workflow.md`). For review and scan,
    the rows **report and technical evidence overwritten**, **`code` launched** (command and its result) and
-   **CI / open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 7-9 print `⏭ OMITIDO (nivel quick)`. A step without
+   **CI / open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 2a and 7-9 print `⏭ OMITIDO (nivel quick)`. A step without
    evidence is `❌ NO EJECUTADO`, never omitted and never `✅`. For `review` the checklist is printed at the end of
    the **technical evidence file**, not in the report or the chat; any `❌ NO EJECUTADO` is named in the chat in one
-   line. Anything published to GitHub
+   line and counts as `NO VERIFICADO` for the state (rule 7). Anything published to GitHub
    needs the user's approval of the **exact text** — approving a plan is not approving the text.
+7. **✅ Aprobado is earned, never the default.** "I found nothing" counts only when the work that would have found
+   it was done. Before approving, the technical evidence must show, for this PR and on its current head: Phase 0 run,
+   the tests put to the test (Step 0.3c), the repo's documents compared with the change (check 23) and no
+   `❌ NO EJECUTADO` row. Anything missing → 💬 Comment under `Falta verificar`, never ✅. A PR from a trusted author,
+   the tenth one of a queue or one a bot already approved gets exactly the same work.
 
 **On-demand files** (never loaded until the step that needs them):
 `references/report-template.md` + `references/report-glossary.md` at report-writing time;
@@ -109,6 +115,7 @@ so a review can run on every PR without paying for the judgment work each time.
 | 1, 2, 2b, 2c — PR ref, Phase 0 toolchain, mergeability, CI and open feedback | ✅ | ✅ |
 | 3, 4, 5 — triage, sweep, blockers from the sweep | ✅ | ✅ |
 | 6 — Phase 1 NKH1 (size, title, PCI, coverage, version) | ✅ | ✅ |
+| 2a — break the code on purpose (Step 0.3c) | ⏭ `OMITIDO (quick)` | ✅ |
 | 7, 8, 9 — go-bricks, correctness & naming, design/DRY, discovery, spec, business errors | ⏭ `OMITIDO (quick)` | ✅ |
 | 10 — report (incl. the overwritten file and `code`) | ✅ | ✅ |
 
@@ -259,6 +266,8 @@ SUBCOMANDOS
       Revision completa de un PR. Idioma por defecto: ES (pasar EN para ingles).
       Fase 0  Base de evidencia   build + vet + test -cover + golangci-lint + go fix
                                   worktree aislado, comparado contra origin/main
+                                  Rompe el codigo a proposito, de a un cambio: si las
+                                  pruebas siguen en verde, es un hallazgo
       Fase 0b Mergeabilidad       conflictos, CI (Sonar incluido) e hilos sin resolver
                                   (humanos/CodeRabbit): si hay, nunca es Aprobado
       Fase 1  NKH1                tamano, titulo, PCI/secretos, bump de version
@@ -270,7 +279,8 @@ SUBCOMANDOS
                                   pass-through, duplicacion sin fuente de verdad,
                                   idioms de Go (Uber). Todo hallazgo LLEVA CONTEO.
       Fase 4  Descubrimiento      que ofrece go-bricks que el PR no esta usando
-      Fase 5  Scope y evidencia   un solo concern, todo hallazgo con file:line
+      Fase 5  Scope y evidencia   un solo concern, todo hallazgo con file:line, y los
+                                  documentos del repo comparados con el cambio
       Nivel: full (default) o quick (CI / bajo riesgo: toolchain, mergeabilidad, hilos,
              NKH1 y bloqueantes). quick nunca aprueba; el riesgo (dinero, SQL Raw, PCI, bus,
              >400 lineas) lo eleva a full.
@@ -727,6 +737,38 @@ go tool cover -func=/tmp/c.out | grep -F "$CHANGED" | awk '$NF=="0.0%"'   # each
 
 Keep the list; check 24 judges each line. Not run → check 24 is `❌ NO EJECUTADO`.
 
+### Step 0.3c — Put the tests to the test: break the code on purpose (MANDATORY)
+
+Coverage says a line ran, not that a test would notice if it were wrong. Prove it in the worktree: break one thing,
+run the tests, put it back.
+
+1. From the production code this PR adds or changes, list what decides something: a condition or its boundary
+   (`>` ↔ `>=`), a limit, a timeout or a reserve, a unit (`len` ↔ `utf8.RuneCountInString`), an error branch, which
+   value goes in which field, the filter by tenant, the label of a metric.
+2. Break them **one at a time**: at least 5, or all of them when there are fewer; every one that touches money, card
+   data, authorization or tenant isolation. Try constants in both directions, one of them clearly absurd (the reserve
+   as long as the whole deadline).
+3. Run the tests of the changed package and of the packages that use it, then restore the file:
+   ```bash
+   go test ./<changed-pkg>/... ./<callers>/...      # FAIL = the tests notice · ok = nobody notices · build failed = does not count
+   git diff --quiet || git restore .                # only inside the review worktree, never in the user's checkout
+   ```
+   Use `-tags` or the repo's own target when the tests that cover it are integration tests. If those cannot run here,
+   that change is `NO VERIFICADO`, not a survivor.
+
+| Result | Counts as |
+|---|---|
+| Nobody notices, and the break changes what the client, another system or the data gets (a limit, a deadline, an amount, a code, a tenant, an authorization) | SHOULD-FIX (check 15); BLOCKER when it decides a money movement or an authorization |
+| Nobody notices, and it only changes a log text or a metric label | necessary NIT, `Media` |
+| The break does not change behavior (equivalent) | not a finding; say why in one line |
+
+The finding says what was broken, that the tests stayed green, and the exact case to add. In the text to send:
+`` `retry.go:18`: agrega una prueba con el tiempo límite real. Lo cambié de 2 a 60 segundos y todas las pruebas siguieron pasando. ``
+
+Record in the technical evidence: `{N} cambios a propósito, {M} detectados, {K} sin detectar`, with `file:line` and the
+break of each one. No row → Step 0.3c is `❌ NO EJECUTADO` and the PR cannot be ✅ Aprobado. `N/A` only when the diff
+has no production Go logic.
+
 ### Step 0.4 — Race detector on concurrent code
 
 If the diff touches goroutines, channels, or shared state:
@@ -859,7 +901,7 @@ GitHub action; the user submits it:
 |---|---|---|
 | ≥1 BLOCKER (conflicts, red CI, unresolved threads from people and someone else's `CHANGES_REQUESTED` included) | ⛔ No aprobado | Request changes |
 | ≥1 SHOULD-FIX not addressed | ⛔ No aprobado | Request changes |
-| A check that could hide a BLOCKER or SHOULD-FIX is `NO VERIFICADO`, CI not finished or red for a reason outside this PR, or `quick` level | 💬 Comment | Comment |
+| A check that could hide a BLOCKER or SHOULD-FIX is `NO VERIFICADO` or `❌ NO EJECUTADO`, CI not finished or red for a reason outside this PR, or `quick` level | 💬 Comment | Comment |
 | ≥1 **necessary** NIT (below) | 💬 Comment | Comment |
 | None of the above (cosmetic NITs, go-bricks alternatives and a pending go-bricks upgrade do not count) | ✅ Aprobado | Approve |
 
@@ -876,32 +918,33 @@ technical evidence and never change the state. Each necessary one carries an **u
 
 **Urgency never hides a defect.** If it can lose or duplicate money, expose card data or secrets, allow SQL
 injection, break a contract or corrupt data **in this PR**, it is a BLOCKER or SHOULD-FIX and the state is
-⛔ No aprobado, never 💬 Comment.
+⛔ No aprobado, never 💬 Comment. A severity is never lowered to avoid requesting changes, to keep the text short
+or because the rest of the PR is good: the severity comes from the check and the consequence.
 
-**go-bricks, in every state.** The text to send always ends with a `go-bricks` section, ✅ Aprobado included. It
-never changes the state by itself. It has, one line each:
+**go-bricks, only when there is something to do.** The text to send ends with a `go-bricks` section only if the PR
+has something to change or upgrade there. Used well and on the latest version → **no section and no mention**, in any
+state; that it was checked goes in the technical evidence. It never changes the state by itself. It has, one line each:
 - the **alternatives** the PR should use instead of reinventing (Phase 4), naming the exact function or type:
   `` `client.go:45`: usa `WithRetries` de `httpclient` en lugar del reintento hecho a mano. ``
 - the **upgrade**, while a newer version exists: `Actualiza de v{actual} a v{última} en un PR aparte.` If the newer
   version fixes a vulnerability or bug that affects this service, add `, antes del próximo pase`.
-- **nothing to suggest** → `Bien aprovechado y en la última versión.` Only when Phase 4 ran and the latest version was
-  read. If the version could not be read: `Bien aprovechado. No pude comprobar cuál es la última versión.` At
-  `quick` level, where Phase 4 does not run: `No lo revisé en esta pasada rápida.`, plus the upgrade line if it applies.
+- The latest version could not be read, or Phase 4 did not run (`quick` level) → nothing in the text to send; tell the
+  user in the chat in one line, and record it in the technical evidence.
 - A go-bricks problem that is a BLOCKER or SHOULD-FIX (reinvented framework type, custom code with a real bug) goes in
-  `Por cambiar`, not here; this section then says `Ver el cambio {n}.` instead of "Bien aprovechado".
+  `Por cambiar`, not here, and is not repeated.
 
 **Text to send (MANDATORY).** Every state gives the exact words to send, ready to copy. The report carries no
 technical explanation around them; the why, the code and the evidence live in the technical evidence file.
 
 - **One block per PR.** The report has a single text to copy: the greeting and then these sections, in this order.
-  A section with no points is left out, heading included, except `go-bricks`, which is always there.
+  A section with no points is left out, heading included.
 
   | Section | Content | States |
   |---|---|---|
   | `**Por cambiar**` (numbered) | conflicts, red CI, open threads, BLOCKERs, SHOULD-FIXes | ⛔ |
   | `**Falta verificar**` | what is `NO VERIFICADO` and who can close it | ⛔ 💬 |
   | `**Nits (no bloquean)**` | necessary NITs, `Alta`, then `Media`, then `Baja` | ⛔ 💬 |
-  | `**go-bricks**` | alternatives and upgrade (above) | ⛔ 💬 ✅ |
+  | `**go-bricks**` | alternatives and upgrade (above), only when there are any | ⛔ 💬 ✅ |
 
 - **Tag the PR author, always.** The greeting opens with `@{autor}` in every state, so GitHub notifies them.
   The login comes from the PR (`gh api repos/<owner>/<repo>/pulls/<N> --jq .user.login`), never from the commits, a
@@ -909,11 +952,14 @@ technical explanation around them; the why, the code and the evidence live in th
   `CHANGES_REQUESTED`) names **their** `@login`. If the author is a bot, tag the human assignee, or nobody. Login
   unreadable → leave out the tag and say so in the chat; never guess it.
 - **Greeting: one or two sentences, ≤ 300 characters**; the points are not repeated in it:
-  - ✅ `@{autor}, revisado y aprobado. Gracias por el trabajo.` On a re-review that closes an earlier
-    `CHANGES_REQUESTED`: `@{autor}, revisado y aprobado. Gracias por atender los comentarios.` Never say what was
-    checked or why it passes.
-    When what closed it was the author's explanation: `@{autor}, revisado y aprobado. Gracias por la explicación.`
-  - ⛔ `@{autor}, gracias por el trabajo. Antes de aprobar necesito {n} cambios.`
+  - ✅ `@{autor}, ya lo revisé y está aprobado. Gracias por el trabajo.` On a re-review that closes an earlier
+    `CHANGES_REQUESTED`: `@{autor}, ya revisé los ajustes y está aprobado. Gracias por atenderlos.` When what closed it
+    was the author's explanation: `@{autor}, leí tu explicación y estoy de acuerdo. Está aprobado, gracias.`
+    Never say what was checked or why it passes.
+  - ⛔ `@{autor}, gracias por el trabajo. Para aprobarlo necesito estos {n} cambios; cuando estén, avísame y lo reviso de nuevo.`
+    With one: `…Para aprobarlo necesito un cambio; cuando esté, avísame y lo reviso de nuevo.` On a re-review:
+    `@{autor}, gracias por los ajustes. Para aprobarlo todavía faltan {n} cambios; cuando estén, avísame y lo reviso de nuevo.`
+    (with one: `…todavía falta un cambio; cuando esté, …`)
   - 💬 with nits: `@{autor}, gracias por el trabajo. Nada impide avanzar; te dejo {n} comentarios.`
   - 💬 with a pending verification: `@{autor}, gracias por el trabajo. Aún no puedo aprobar porque me falta una verificación.`
   - 💬 from a clean `quick`: `@{autor}, gracias por el trabajo. En la primera revisión no encontré pendientes. Falta la revisión completa antes de aprobar.`
@@ -2824,7 +2870,8 @@ Go beyond "tests exist" — verify tests are meaningful:
       This is the quality bar that earns tests their exclusion from the ≤400-line budget
       (Phase 1 sizing): budget-free tests must document a business contract. Flag tests
       that exist only to touch a line without asserting a meaningful outcome.
-- [ ] **Regression value**: would the test FAIL if the production code it targets were removed?
+- [ ] **Regression value**: would the test FAIL if the production code it targets were wrong? Proven, not
+      guessed: the breaks of Step 0.3c that nobody noticed are findings of this check
 - [ ] **No mock-only assertions**: test asserts on real behavior, not just that a mock was called
 - [ ] **Error paths covered**: not just happy path — test what happens when the DB is down, API returns 500, input is malformed
 - [ ] **No tautological assertions**: `assert.Equal(t, result, result)` or asserting the mock's return value
@@ -3610,7 +3657,7 @@ folklore, same standard as the References section.
 
 ---
 
-## go-bricks discovery (Phase 4 — always reported)
+## go-bricks discovery (Phase 4 — always run, reported only when there is something to do)
 
 Phase 2 (checks 1-10) catches anti-patterns. Phase 4 actively explores what
 go-bricks offers that the PR could leverage. The goal is to maximize the
@@ -3688,7 +3735,7 @@ Use tag `[go-bricks-oportunidad]` (ES) / `[go-bricks-opportunity]` (EN):
 > vía `WithRetries`. Usar la configuración nativa simplifica el código y garantiza
 > backoff exponencial.
 
-These go in the `go-bricks` section of the text to send, **in every state** (Step 0.5c) — the code works, it just doesn't use what go-bricks
+These go in the `go-bricks` section of the text to send, which exists only when there are any (Step 0.5c) — the code works, it just doesn't use what go-bricks
 already provides instead of reinventing it. They never request changes and, by themselves, never turn an ✅ Aprobado into 💬 Comment. Every finding needs evidence: the
 exported go-bricks function/type that already does it, in the project's version (`file:line` of the custom
 code + the go-bricks symbol). Exception: if the custom implementation has a bug that go-bricks' version
@@ -3751,13 +3798,18 @@ right code" (**Spec**). A PR can pass one axis and fail the other, so report the
    **Build** → `docs/builds/<TICKET>.build-plan.yaml` (`CA-NN`, `S-NN`, `IN-NN`, `TC-NN`);
    **Migration** → the `EST-NN` list, `docs/modules/<module>/<endpoint>.plan-data.yaml` if
    present, then the Java origin named in `.migration-context.yaml`; **Standard** → the PR
-   description. If none exists, say "no spec available" and skip — do not invent one.
+   description. If none exists, say "no spec available" and go straight to the repo's documents below — do not invent one.
 2. **Report three things**, quoting the spec line for each:
    - requirements the spec asked for that are **missing or partial** (a `CA-NN`/`EST-NN` with no
      test, a DoD item with no code, in Migration mode a parity flow not implemented);
    - behavior in the diff that **was not asked for** (scope creep, extra endpoints, renamed codes);
    - requirements that **look implemented but are wrong** (a response code or message that differs
      from the Java — Migration mode only).
+   Then compare the PR with **what the repo itself says**: search its `README`, `CLAUDE.md`, architecture and ADR
+   documents, runbooks, OpenAPI and event schemas for what the PR touches (the route, the config key, the event, the
+   type, the rule). A sentence that the PR leaves false, or a documented rule that the PR breaks, is a **SHOULD-FIX**
+   that quotes both sides (`file:line` of the document and of the code) and says which one to correct. Wording or
+   spelling that misleads nobody is cosmetic. Record `{N} documentos comparados, {M} contradicciones`.
 3. A large diff (>400 changed lines) may delegate this check to a sub-agent with a fresh context
    (diff + spec only); aggregate its report verbatim under `## Spec`.
 
@@ -3779,18 +3831,25 @@ the other side with the code open:
 
 1. **Is it already covered upstream?** A validation in the handler, a middleware, a DB constraint, or
    go-bricks itself (read the symbol in the project's go-bricks version, not from memory).
-2. **Can it happen?** Name the real caller and the input that gets there. No path → no finding.
+2. **Can it happen?** Name the real caller and the input that gets there. "No path" is a claim that also needs proof:
+   the callers searched (command and result). Proven → drop it. Not found but not proven → `NO VERIFICADO`, not dropped.
 3. **Is it this PR's?** Compare with the base; pre-existing problems follow "Pre-existing vs. introduced".
 4. **Is it deliberate?** A documented repo decision (Step 0.5d) or a valid author reply (18b).
 
 | Outcome | What to do |
 |---|---|
-| Refuted | Drop it and record one line in the validation table: `N descartados: <qué> — <por qué>` |
+| Refuted | Drop it and list it in the technical evidence, one line each: `file:line — <qué> — <por qué>, <evidencia file:line>` |
 | Survives | Report it at its severity |
 | Cannot tell | `⚠️ NO VERIFICADO` with what would settle it; never report a guess as a fact |
 
 Refuting needs evidence (`file:line`) just as reporting does. A possible BLOCKER on money, card data or SQL
 is never dropped on "unlikely": only on code that proves it cannot happen.
+
+**This check removes false alarms, not real ones.** Question 2 is about failures at run time. It does not apply to a
+test that notices nothing (Step 0.3c), a document that contradicts the code (check 23), a misleading name or a repeated
+rule: those are true as soon as they are shown in the code. "It is minor", "the author surely knows" and "the PR is
+good overall" refute nothing. A finding with evidence that is only less serious than expected is reported at its real
+severity, not dropped.
 
 ### 18b. Honor the author's prior justifications (MANDATORY)
 
@@ -3974,7 +4033,7 @@ early only costs context.
 
 There is **one** template, written in Spanish. For `LANG=EN` or any other language,
 translate its labels with **[`references/report-glossary.md`](references/report-glossary.md)**
-(75 label pairs) and write the prose in the target language.
+(77 label pairs) and write the prose in the target language.
 
 Why one and not one per language: two hand-synced templates are exactly the check 20b
 violation this skill reports in other people's code — parallel structures with nothing

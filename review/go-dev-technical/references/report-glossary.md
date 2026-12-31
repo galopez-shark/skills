@@ -19,10 +19,10 @@ go-bricks type names and status glyphs are never translated. The `**En español:
 | Falta verificar | Pending verification | etiqueta |
 | Nits (no bloquean) | Nits (not blocking) | etiqueta |
 | Alta / Media / Baja | High / Medium / Low | etiqueta |
-| Bien aprovechado y en la última versión. | Well used and on the latest version. | texto |
-| @{autor}, revisado y aprobado. Gracias por el trabajo. | @{author}, reviewed and approved. Thank you for the work. | texto |
-| @{autor}, revisado y aprobado. Gracias por la explicación. | @{author}, reviewed and approved. Thank you for the explanation. | texto |
-| @{autor}, revisado y aprobado. Gracias por atender los comentarios. | @{author}, reviewed and approved. Thank you for addressing the comments. | texto |
+| @{autor}, ya lo revisé y está aprobado. Gracias por el trabajo. | @{author}, I have reviewed it and it is approved. Thank you for the work. | texto |
+| @{autor}, leí tu explicación y estoy de acuerdo. Está aprobado, gracias. | @{author}, I read your explanation and I agree. It is approved, thank you. | texto |
+| @{autor}, ya revisé los ajustes y está aprobado. Gracias por atenderlos. | @{author}, I have reviewed the changes and it is approved. Thank you for addressing them. | texto |
+| @{autor}, gracias por el trabajo. Para aprobarlo necesito estos {n} cambios; cuando estén, avísame y lo reviso de nuevo. | @{author}, thank you for the work. To approve it I need these {n} changes; let me know when they are ready and I will review it again. | texto |
 | Actualiza de v{actual} a v{última} en un PR aparte. | Upgrade from v{current} to v{latest} in a separate PR. | texto |
 | Detalle técnico PR #{number} — {title} | Technical detail PR #{number} — {title} | heading |
 | ⛔ Bloquean el merge | ⛔ Block the merge | columna |
@@ -43,6 +43,8 @@ go-bricks type names and status glyphs are never translated. The `**En español:
 | Modernización (`go fix -diff`) | Modernization (`go fix -diff`) | fila |
 | Vulnerabilidades alcanzables (`govulncheck`) | Reachable vulnerabilities (`govulncheck`) | fila |
 | Impacto en llamadores y validaciones borradas | Impact on callers and removed guards | fila |
+| Pruebas puestas a prueba (Step 0.3c) | Tests put to the test (Step 0.3c) | fila |
+| Documentos del repo contra el cambio (check 23) | Repo documents against the change (check 23) | fila |
 | Hallazgos puestos a prueba (check 18a) | Findings put to the test (check 18a) | fila |
 | CI en el último commit, Sonar incluido (Step 0.5c) | CI on the latest commit, Sonar included (Step 0.5c) | fila |
 | Comentarios abiertos de CodeRabbit, Sonar y personas (Step 0.5c) | Open comments from CodeRabbit, Sonar and people (Step 0.5c) | fila |
