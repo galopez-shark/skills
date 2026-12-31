@@ -3,7 +3,7 @@
 > Loaded on demand from `SKILL.md`. Everything here is binding exactly as if it were inline.
 
 Finds the PRs that are waiting for **my** review, tells **new** reviews from **re-reviews**,
-decides **`quick` or `full`** for each from the PR itself, and works through the **whole queue in a rolling window of 3**:
+reviews **every one at `full` level**, and works through the **whole queue in a rolling window of 3**:
 it launches the first 3 reviews, and each time one finishes it immediately starts the next one, until the
 queue is empty. One confirmation up front. It never posts to GitHub: the review
 reports stay local and the user submits any review.
@@ -51,12 +51,10 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
 5. **Decide the level** for each PR (printed with its reason; the user may override):
    - **Re-review → `full`, always.** Closing the loop needs check 18c (did the fix really address each
      comment) and only a full review can `APPROVE`.
-   - **Nuevo → `quick` only when every changed file is documentation** (`*.md`, `docs/**`) **and**
-     additions + deletions ≤ 400. Anything else (any `.go`, `.sql`, `go.mod`, `*.yml`/config, scripts, CI)
-     → `full`.
-   - Say for every `quick` PR: "no puede aprobar; si quieres aprobar, lo corro en `full`".
-   - The review itself still elevates a `quick` to `full` when its own triage finds risk (money path, `Raw`
-     SQL, PCI, bus, >400 lines); that is not decided here.
+   - **Nuevo → `full` too**, whatever its size or files. A documentation PR is compared with the code and the rest of
+     the documents.
+   - `quick` only when the user asks for it for a given PR. Say then: "no puede aprobar; para aprobar hay que correrlo
+     en `full`". The review itself still elevates it to `full` when its own triage finds risk.
 6. **Order the whole queue.** All **Re-review** first (oldest `updatedAt` first — an author is waiting), then
    **Nuevo** (oldest first). Every candidate that is not skipped gets a position (`1`, `2`, …); nothing is
    left out of the run.

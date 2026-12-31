@@ -25,7 +25,7 @@ Technical quality skill for Go services built on go-bricks. Four modes:
 - **review** — extends NKH1 `common:pr-review` with go-bricks framework validation + rawQuery safety
 - **scan** — project-wide audit for anti-patterns, unused go-bricks features, and SQL safety
 - **pr-fix** — attend the feedback already left on a PR (CodeRabbit, reviewers, CI): validate, fix in a separate commit, confirm CI, reply/resolve, re-request review
-- **queue** — find the PRs waiting for my review, tell new from re-review, choose `quick`/`full` for each and work through the whole queue in a rolling window of 3 (never posts to GitHub)
+- **queue** — find the PRs waiting for my review, tell new from re-review and work through the whole queue in a rolling window of 3 (never posts to GitHub)
 
 ## When NOT to use this skill
 
@@ -93,8 +93,9 @@ cannot need it.
    needs the user's approval of the **exact text** — approving a plan is not approving the text.
 7. **✅ Aprobado is earned, never the default.** "I found nothing" counts only when the work that would have found
    it was done. Before approving, the technical evidence must show, for this PR and on its current head: Phase 0 run,
-   the tests put to the test (Step 0.3c), the repo's documents compared with the change (check 23) and no
-   `❌ NO EJECUTADO` row. Anything missing → 💬 Comment under `Falta verificar`, never ✅. A PR from a trusted author,
+   the tests put to the test (Step 0.3c), the repo's documents compared with the change (check 23), and **every row of
+   the checklist and every check 1-26** either run with its evidence or `N/A` with the reason the diff gives. One
+   `❌ NO EJECUTADO`, one empty row or one `N/A` without a reason is enough not to approve. Anything missing → 💬 Comment under `Falta verificar`, never ✅. A PR from a trusted author,
    the tenth one of a queue or one a bot already approved gets exactly the same work.
 
 **On-demand files** (never loaded until the step that needs them):
@@ -244,14 +245,14 @@ Examples:
 #### 4. `/go-dev-technical queue [repo|all]` — Pending reviews, new vs re-review (alias `pendientes`)
 
 Finds the open PRs waiting for **my** review, classifies each as **Nuevo** or **Re-review** (from my
-last review's commit vs the PR head, re-requests and author replies), **decides `quick` or `full` from the PR itself**,
+last review's commit vs the PR head, re-requests and author replies), **reviews every one at `full` level**,
 orders the **whole queue** (re-reviews first, then the oldest new ones) and, after one confirmation, runs
 `/go-dev-technical review` in a **rolling window of 3**: as soon as one finishes, the next starts, until the
 queue is empty, with a progress line at every completion. Read `references/queue-workflow.md` and follow it
 literally. It never posts to GitHub; the reports stay in the local files.
 
 - Re-review → always `full` (closing the loop needs check 18c, and only a full review can `APPROVE`).
-- New → `quick` only if every changed file is documentation and the diff is ≤ 400 lines; otherwise `full`.
+- New → `full` too, documentation included. `quick` only when the user asks for it for a given PR; it cannot approve.
 - Default scope: the current repo; `all` or `<org>/<repo>` widen or narrow it.
 
 #### 5. `/go-dev-technical help` — Help card
@@ -304,8 +305,8 @@ SUBCOMANDOS
 
   /go-dev-technical queue [repo|all]      (alias pendientes)
       Busca los PR que esperan MI review, separa NUEVOS de RE-REVIEW (por el commit de
-      mi ultima review vs el head, re-solicitudes y respuestas del autor), decide quick/full por PR
-      (re-review = full; nuevo = quick solo si es 100% docs y <=400 lineas), ordena TODA la
+      mi ultima review vs el head, re-solicitudes y respuestas del autor), revisa TODOS en nivel
+      full (quick solo si lo pides para un PR), ordena TODA la
       cola (re-reviews primero), pide una confirmacion y los procesa en ventana de 3:
       al terminar uno arranca el siguiente hasta vaciar la cola.
       No publica nada en GitHub.
@@ -742,13 +743,19 @@ Keep the list; check 24 judges each line. Not run → check 24 is `❌ NO EJECUT
 Coverage says a line ran, not that a test would notice if it were wrong. Prove it in the worktree: break one thing,
 run the tests, put it back.
 
-1. From the production code this PR adds or changes, list what decides something: a condition or its boundary
+1. Start from the **promises**, not from the lines: write down what the PR says it achieves (description, comments,
+   documents, test names) and, for each promise, the break that would make it false. Two are easy to miss:
+   - **How often.** "Unique per call", "once", "fresh", "never repeated" → generate or keep it once per client, per
+     tenant or per process instead. A test that builds a new object for each call does not notice.
+   - **What it rests on.** If the change is right only because code outside the diff behaves in a certain way ("this
+     error only comes from a refusal"), break **that** code too. A test that injects the ready-made error does not notice.
+2. Then list what decides something in the production code this PR adds or changes: a condition or its boundary
    (`>` ↔ `>=`), a limit, a timeout or a reserve, a unit (`len` ↔ `utf8.RuneCountInString`), an error branch, which
    value goes in which field, the filter by tenant, the label of a metric.
-2. Break them **one at a time**: at least 5, or all of them when there are fewer; every one that touches money, card
+3. Break them **one at a time**: every promise, and at least 5 in total, or all of them when there are fewer; every one that touches money, card
    data, authorization or tenant isolation. Try constants in both directions, one of them clearly absurd (the reserve
    as long as the whole deadline).
-3. Run the tests of the changed package and of the packages that use it, then restore the file:
+4. Run the tests of the changed package and of the packages that use it, then restore the file:
    ```bash
    go test ./<changed-pkg>/... ./<callers>/...      # FAIL = the tests notice · ok = nobody notices · build failed = does not count
    git diff --quiet || git restore .                # only inside the review worktree, never in the user's checkout
