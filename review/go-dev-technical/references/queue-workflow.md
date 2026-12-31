@@ -76,20 +76,27 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
      the local file. Name the file `pr-<repo>-<N>-review.md` so reports of different repos never overwrite each
      other (its technical evidence is `pr-<repo>-<N>-review-tecnico.md`)."
    - "Give this PR the same depth as if it were the only one: read the changed files whole, not only the diff, and do
-     not finish early because other PRs are waiting."
-   - "Return only: PR, level used (and whether it was elevated), mode, the Step 0.3c counts (`{N} cambios a propósito,
-     {M} detectados, {K} sin detectar`), the check 23 counts, any `❌ NO EJECUTADO` row, result (✅ Aprobado / ⛔ No aprobado /
+     not finish early because other PRs are waiting. The bug hunt (`references/bug-hunt.md`, checks 27 and 28) is the main
+     part of the work: write its two tables in the technical evidence **before** deciding the result."
+   - "These limits are for what you return, never for what you review. Return: PR, level used (and whether it was elevated), mode, the Step 0.3c counts (`{N} cambios a propósito,
+     {M} detectados, {K} sin detectar`), the check 23 counts, the functions hunted and, for each of the
+     3 most dangerous cases tried, one line with `file:line`, the case and what happens; the check 28 counts (`{N} contratos
+     externos comparados, {M} diferencias, {K} sin fuente`), any `❌ NO EJECUTADO` row, result (✅ Aprobado / ⛔ No aprobado /
      💬 Comment), the `En GitHub` value, the report file path and, verbatim, the text to send, complete (its
      `go-bricks` section included when it has one, and its `En español` line when the language is another). No technical explanation."
-   **A ✅ Aprobado without the evidence of rule 7 is not accepted.** Open its technical evidence file; if the Step 0.3c
-   or check 23 row is missing or empty, or a row is `❌ NO EJECUTADO`, ask that same sub-agent to complete it. If it
-   still cannot, the result is 💬 Comment with what is missing under `Falta verificar`.
+   **A ✅ Aprobado without the evidence of rule 7 is not accepted.** Open its technical evidence file; if the check 27 table does
+   not have one row per changed function with a concrete case, if check 28 applies and has no quoted source, if the Step 0.3c
+   or check 23 row is missing or empty, if a row is `❌ NO EJECUTADO`, or if Step 0.3c counts fewer breaks than it asks
+   for (5, or every candidate when there are fewer) and does not say why, ask that same sub-agent to complete it. If it
+   still cannot, the result is 💬 Comment with what is missing under `Falta verificar`: ask it to rewrite the report
+   file too (result, `En GitHub` and text to send), so step 10 never prints an approval text for that PR.
    A sub-agent that fails → that PR is `n/d` with the reason and **the window keeps moving** (start the next
    one); never retry silently and never let one failure stall the queue.
 9. **Show progress at every completion**, one compact block (not the whole detail again):
    `✅ #393 terminado (3 de 8) · 🔄 en curso: #401, #402, #405 · ⏳ en cola: 3 (#407, #409, #410)`
    and refresh the `Estado` column (`⏳ en cola` → `🔄 en curso` → `✅ terminado` / `n/d`).
-10. **Final summary** when the queue is empty: a Markdown table with PR, result, `En GitHub` and the
+10. **Final summary** when the queue is empty: a Markdown table with PR, result, `En GitHub`, `Errores` (`{K} reales, {J} sin
+    confirmar, en {N} funciones y {M} contratos`) and the
     `code "<path>"` command of each report; below it, per PR, its text to send exactly as the report has it.
     No technical explanation. The user decides what to submit on GitHub; offer nothing automatic.
 
@@ -112,7 +119,7 @@ Scope: the current repo by default; `all` = every repo where the user is asked t
 | Level decided with a reason | level + reason per PR |
 | Whole queue ordered, window of 3 respected | the ordered queue and, per completion, the progress block (never >3 running) |
 | Queue confirmed by the user | the user's answer |
-| Every ✅ Aprobado backed by its evidence | per PR, the Step 0.3c and check 23 counts |
+| Every ✅ Aprobado backed by its evidence | per PR, the check 27, 28, Step 0.3c and 23 counts |
 | Reviews run, nothing posted to GitHub | the report paths; no `gh` write call |
 
 A step with no evidence is `❌ NO EJECUTADO`; never omitted, never `✅`.

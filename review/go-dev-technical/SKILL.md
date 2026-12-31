@@ -4,7 +4,7 @@ description: "Technical validator for Go services on go-bricks — stops broken 
 license: MIT
 metadata:
   author: galopez-shark
-  version: "2.48.0"
+  version: "2.49.0"
   domain: review
   triggers: go-dev-technical, queue, pendientes, pr pendientes, pr-fix, atender comentarios PR, comentarios coderabbit, resolver comentarios review, go dev technical, go technical review, go-bricks review, go-bricks scan, validar nombres go, revisar integracion bus, roadmap de remediacion go, deep vs shallow modules, fuga de informacion, revisar duplicacion go, DRY go, idioms go uber
   role: specialist
@@ -61,20 +61,21 @@ cannot need it.
 |---|---|---|---|
 | 1 | Resolve the PR ref (`git fetch origin refs/pull/<N>/head`) | seconds | A wrong branch means a wrong review. Never guess |
 | 2 | **Phase 0** — worktree, `build` / `vet` / `test -cover` / `golangci-lint` / `go fix` | minutes | The toolchain finds what reading cannot. Never opine on an uncompiled diff |
-| 2a | **Step 0.3c break the code on purpose** — one change at a time, run the tests, restore | minutes | Green tests prove nothing until one of them fails for the right reason |
 | 2b | **Step 0.5b mergeability** — `git merge-tree` against the base, commits behind | seconds | A PR that conflicts cannot land, however clean its code. Catches stacked PRs whose parent was squash-merged |
 | 2c | **Step 0.5c CI and open feedback** — CI checks (Sonar included), unresolved threads (humans, CodeRabbit, other bots), `CHANGES_REQUESTED` | seconds | A red CI or unclosed feedback means the PR is not ready, so it is never Aprobado |
 | 2d | **Step 0.5d repo principles** — `CLAUDE.md`, `docs/SECURITY.md`, `PRODUCT.md`, `DESIGN.md` from the base branch | seconds | The repo's own decisions calibrate what is a defect; cited in findings, never waive the security floor |
 | 3 | **Step 0.6 triage** — what does the diff actually contain? | 5 s | Marks whole check families N/A *with a reason*, so nothing expensive runs pointlessly |
 | 4 | **Step 0.7 sweep** — one pass, all deterministic patterns → `/tmp/rv-sweep.txt` | one tree walk | Replaces ~83 separate greps. Every later check reads this file instead of re-scanning |
 | 5 | **Blockers** from the sweep: SQL injection → stored procs → layer breaks → error/leak/concurrency → 21a idioms | minutes | Fail fast. If it must never merge, say so before spending effort on style |
+| 5a | **Hunt real bugs (check 27) and compare every external contract with its official source (check 28)** — read `references/bug-hunt.md` now | the most time of the review | What the review exists for. No tool finds these, and the tests share the assumptions of the code |
 | 6 | **Phase 1** NKH1 — size, title, PCI, coverage, version bump · **Phase 1b** best-practice skills + check 22 | minutes | Cheap, mechanical, and gates the PR regardless of what the code does |
 | 7 | **Phase 2** go-bricks (checks 1-10) + **Phase 3** correctness & naming (9, 11-16) | the bulk | Judgment work, now aimed by the sweep rather than searching blind |
 | 8 | **Phase 3b** design depth, DRY, Go idioms (19-21) | judgment | Runs on every review and scan. **No count, no finding** |
 | 9 | **Phase 4** go-bricks discovery · **Phase 5** scope & evidence (17-18) | minutes | What the PR could have used; then verify every finding carries `file:line` |
+| 9a | **Step 0.3c break the code on purpose** — one change at a time, run the tests, restore | minutes | After the hunt: a test request never takes the place of a real bug |
 | 10 | Write the report and its technical evidence — read `references/report-template.md` **now**, not earlier | minutes | Loading the template before the findings exist only costs context |
 
-**Seven rules that override anything below.** They are the ones that fail a review when broken:
+**Eight rules that override anything below.** They are the ones that fail a review when broken:
 
 1. **Phase 0 always.** A review that never compiled the diff reports what the reviewer imagined.
 2. **Every finding carries `file:line` + a concrete failure scenario + a fix.** No exceptions.
@@ -83,26 +84,32 @@ cannot need it.
 5. **Legacy parity beats aesthetics — in Migration mode only.** A name or a code that replicates the Java contract is documented, not reported. In Build and Standard mode there is no parity exemption.
 
 6. **No silent skips.** Every subcommand ends by printing its checklist of mandatory steps with
-   the evidence of each (review: Fast-path rows 1-10 and checks 1-26 as run/N-A-with-reason;
+   the evidence of each (review: Fast-path rows 1-10 and checks 1-28 as run/N-A-with-reason;
    scan: its phases; pr-fix: the table in `references/pr-fix-workflow.md`; queue: the table in `references/queue-workflow.md`). For review and scan,
    the rows **report and technical evidence overwritten**, **`code` launched** (command and its result) and
-   **CI / open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 2a and 7-9 print `⏭ OMITIDO (nivel quick)`. A step without
+   **CI / open threads / conflicts checked** (Step 0.5c: counts, or `NO VERIFICADO`) and **repo principles read** (Step 0.5d: the files, or `ninguno`) are part of it. At `quick` level, rows 5a and 7-9a print `⏭ OMITIDO (nivel quick)`. A step without
    evidence is `❌ NO EJECUTADO`, never omitted and never `✅`. For `review` the checklist is printed at the end of
    the **technical evidence file**, not in the report or the chat; any `❌ NO EJECUTADO` is named in the chat in one
    line and counts as `NO VERIFICADO` for the state (rule 7). Anything published to GitHub
    needs the user's approval of the **exact text** — approving a plan is not approving the text.
 7. **✅ Aprobado is earned, never the default.** "I found nothing" counts only when the work that would have found
    it was done. Before approving, the technical evidence must show, for this PR and on its current head: Phase 0 run,
+   the bug hunt with one row per function (check 27), every external contract against its official source (check 28),
    the tests put to the test (Step 0.3c), the repo's documents compared with the change (check 23), and **every row of
-   the checklist and every check 1-26** either run with its evidence or `N/A` with the reason the diff gives. One
+   the checklist and every check 1-28** either run with its evidence or `N/A` with the reason the diff gives. One
    `❌ NO EJECUTADO`, one empty row or one `N/A` without a reason is enough not to approve. Anything missing → 💬 Comment under `Falta verificar`, never ✅. A PR from a trusted author,
    the tenth one of a queue or one a bot already approved gets exactly the same work.
+8. **Real bugs first.** The review exists to find code that does the wrong thing in production. Checks 27 and 28 run
+   before the test, naming and design work and are never shortened to make room for it. Before sending a result whose
+   only points are missing tests, documents or names, go back to the hunt table once and try the most dangerous case of
+   each function again.
 
 **On-demand files** (never loaded until the step that needs them):
 `references/report-template.md` + `references/report-glossary.md` at report-writing time;
 `references/scan-workflow.md` only for the `scan` subcommand;
 `references/pr-fix-workflow.md` only for the `pr-fix` subcommand;
-`references/queue-workflow.md` only for the `queue` subcommand.
+`references/queue-workflow.md` only for the `queue` subcommand;
+`references/bug-hunt.md` in every `full` review, right after the blockers of the sweep.
 
 ---
 
@@ -116,13 +123,13 @@ so a review can run on every PR without paying for the judgment work each time.
 | 1, 2, 2b, 2c — PR ref, Phase 0 toolchain, mergeability, CI and open feedback | ✅ | ✅ |
 | 3, 4, 5 — triage, sweep, blockers from the sweep | ✅ | ✅ |
 | 6 — Phase 1 NKH1 (size, title, PCI, coverage, version) | ✅ | ✅ |
-| 2a — break the code on purpose (Step 0.3c) | ⏭ `OMITIDO (quick)` | ✅ |
+| 5a, 9a — bug hunt, external contracts, break the code on purpose (Step 0.3c) | ⏭ `OMITIDO (quick)` | ✅ |
 | 7, 8, 9 — go-bricks, correctness & naming, design/DRY, discovery, spec, business errors | ⏭ `OMITIDO (quick)` | ✅ |
 | 10 — report (incl. the overwritten file and `code`) | ✅ | ✅ |
 
 Rules:
 - **Risk beats the flag.** If triage (Step 0.6) finds money-path code, SQL through `Raw`/`Expr`/`SetExpr`,
-  card/PCI fields, a bus/messaging contract, or more than 400 changed lines, **run `full` anyway** and say
+  card/PCI fields, a bus/messaging contract, a call to an external system, or more than 400 changed lines, **run `full` anyway** and say
   so at the top of the technical evidence: `Nivel: completo (pedido rápido, elevado por riesgo: <razón>)`. Size alone never
   lowers the level (see the anti-rationalization table).
 - A skipped row is printed `⏭ OMITIDO (nivel quick)` in the checklist — an explicit skip, not
@@ -450,6 +457,11 @@ Do not read the diff and reason about it. **Run the toolchain and let it tell yo
 what is broken** — then reason about what the toolchain cannot see. See
 "Phase 0 — Evidence base" below for the exact commands.
 
+### Phase 0b — Bug hunt (checks 27-28, MANDATORY)
+
+Read `references/bug-hunt.md` and run it as soon as the sweep blockers are done, before the phases below. It is the part
+of the review with the most time.
+
 ### Phase 1 — NKH1 standard (common:pr-review)
 
 1. **Sizing**: ≤400 new LOC, ≤10 files, one problem per PR. **Count only new lines in
@@ -613,6 +625,8 @@ Not about blocking — about leveraging the framework's full potential.
 | 25 | **Business errors leaked into generic errors** — a business condition answered with a catch-all error, or a branch decided by the error text | 3 | NIT (SHOULD-FIX when the spec names the code or it is on the money path) |
 | 26 | **A callee mutates a pointer argument it does not own** — a side effect invisible at the call site | 3 | NIT |
 | 23 | **Spec axis**: does the PR deliver what the ticket / DoD / acceptance criteria asked for (`EST-NN` and Java parity only in Migration mode)? | 5 | BLOCKER / SHOULD-FIX |
+| 27 | **Bug hunt**: the input, order or moment that makes each changed function fail (`references/bug-hunt.md`) | 0b | BLOCKER / SHOULD-FIX |
+| 28 | **External contract against its official source**: codes, types, lists, limits, statuses (`references/bug-hunt.md`) | 0b | BLOCKER / SHOULD-FIX; no source → `NO VERIFICADO` |
 
 ---
 
@@ -743,6 +757,8 @@ Keep the list; check 24 judges each line. Not run → check 24 is `❌ NO EJECUT
 Coverage says a line ran, not that a test would notice if it were wrong. Prove it in the worktree: break one thing,
 run the tests, put it back.
 
+Run it **after** checks 27 and 28. A break that nobody notices asks for a test; it is never presented as a bug of the code.
+
 1. Start from the **promises**, not from the lines: write down what the PR says it achieves (description, comments,
    documents, test names) and, for each promise, the break that would make it false. Two are easy to miss:
    - **How often.** "Unique per call", "once", "fresh", "never repeated" → generate or keep it once per client, per
@@ -760,6 +776,8 @@ run the tests, put it back.
    go test ./<changed-pkg>/... ./<callers>/...      # FAIL = the tests notice · ok = nobody notices · build failed = does not count
    git diff --quiet || git restore .                # only inside the review worktree, never in the user's checkout
    ```
+   Read **which** test failed and why: it counts as noticed only when that test checks what you broke, and passes again
+   once the file is restored. A flaky test or a failure for another reason does not count; run that break again.
    Use `-tags` or the repo's own target when the tests that cover it are integration tests. If those cannot run here,
    that change is `NO VERIFICADO`, not a survivor.
 
@@ -842,11 +860,17 @@ counts (say it is outdated: the line moved, but nobody closed or answered it).
 
 ```bash
 SHA=$(gh api repos/<owner>/<repo>/pulls/<N> --jq .head.sha)
-gh api "repos/<owner>/<repo>/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[]|[.id,.name,.status,.conclusion,.details_url]|@tsv'
+gh api "repos/<owner>/<repo>/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[]|[.check_suite.id,.id,.name,.status,.conclusion,.details_url]|@tsv'
+gh api --paginate --slurp "repos/<owner>/<repo>/actions/runs?head_sha=$SHA&per_page=100" | jq -r '[.[].workflow_runs[]]|group_by([.workflow_id,.event])[]|sort_by(.run_number)|(.[-1]|["current",.check_suite_id,.name,.status,.conclusion]),(.[:-1][]|["replaced",.check_suite_id,.name,.status,.conclusion])|@tsv'
 gh api "repos/<owner>/<repo>/commits/$SHA/status?per_page=100" --jq '.statuses[]|[.context,.state,.description,.target_url]|@tsv'
 gh api "repos/<owner>/<repo>/check-runs/<id>/annotations"      # why it failed, with file and line (Sonar issues too)
 gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(.user.type=="Bot")|[.user.login,.body]|@tsv'   # Sonar and CodeRabbit summaries
 ```
+
+The same commit can hold two runs of one workflow: a newer run cancels the older one, whose checks stay listed as
+`cancelled` or `failure`. Leave out every check whose suite id is `replaced`: only the newest run of each workflow
+**and event** counts, green or red (a `push` run does not replace a `pull_request` one: both count). The runs of all pages are joined before choosing the newest (`--paginate --slurp`).
+When the check list reaches 100, read the next page (`&page=2`) before deciding.
 
 | CI on the head | Counts as |
 |---|---|
@@ -854,7 +878,7 @@ gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" --jq '.[]|select(
 | Red, but proven not to come from this PR (the same check is red on the base branch for the same reason) | `Falta verificar`: say so and who can fix it. Not the author's fault, still never ✅ Aprobado |
 | Running or queued | `Falta verificar`: `Falta que termine {check}.` |
 | Could not be read | `NO VERIFICADO` → `Falta verificar` |
-| `cancelled` or `stale` | `Falta verificar`: ask to run it again |
+| `cancelled` or `stale` in the newest run | `Falta verificar`: ask to run it again |
 | Green, `skipped` or `neutral` | nothing to say |
 | The repo has no CI | nothing to ask; the technical evidence says `sin CI` |
 
@@ -984,6 +1008,9 @@ technical explanation around them; the why, the code and the evidence live in th
   - A reply we could not accept: `` 1. `refund.go:75`: leí tu respuesta, pero el error todavía se pierde al guardar. Devuélvelo, porque hoy el reverso puede fallar sin que nadie se entere. ``
   - Falta verificar: `` - Falta que termine el análisis de Sonar. ``
   - Falta verificar: `` - Comparte el resultado de los tests del módulo `accounts`; no pude ejecutarlos. ``
+  **Order inside `Por cambiar`**: first conflicts, red CI and open threads; then the errors of the code, the most serious
+  first; then documents and the rest; **missing tests always last and in a single point**, with at most 3 cases, the most
+  important ones, and the rest in the technical evidence. They do not lose their severity: they only stop hiding the errors.
   The same change in several places is one point with its places, never one point per place. Code longer than a name
   stays in the technical evidence.
 - **Re-review in 💬 Comment while our `CHANGES_REQUESTED` stands** → a GitHub comment does not clear it. Add under
@@ -1057,7 +1084,7 @@ printf 'go-prod:%s go-test:%s sql:%s cfg:%s docs:%s\n' \
 
 | If the diff has… | Run | Mark N/A |
 |---|---|---|
-| no `.go` files at all | 1b (SQL in any file), 10/10a/10b, 18 | 1, 2, 4-9, 11-16, 19-21 |
+| no `.go` files at all | 1b (SQL in any file), 10/10a/10b, 18, 27 on scripts and CI checks, 28 on contracts (OpenAPI, schemas) | 1, 2, 4-9, 11-16, 19-21 |
 | no `repository/` files | everything else | 4, 4b, 4c, 4d, 1b (unless SQL appears elsewhere) |
 | no `handlers/` or `middleware/` | everything else | 5, and the response-tail hunt in 19a |
 | no messaging imports | everything else | 6b and all its subchecks |
@@ -1870,6 +1897,7 @@ When the diff touches HTTP calls to external services:
 - [ ] Timeout configured via config, not hardcoded
 - [ ] Context propagated (`ctx` passed through)
 - [ ] Response parsed and errors handled (don't ignore non-2xx)
+- [ ] Success codes, types, lists, limits and statuses compared with the provider's official source → **check 28**, always
 - [ ] Retry logic delegated to httpclient, not custom loops
 
 ### 6b. Messaging / bus integration (BLOCKER)
@@ -3946,7 +3974,7 @@ directly, never repeating the comment verbatim. Outdated threads (`isOutdated`) 
 against the moved line, not skipped.
 
 Also run the whole review over the **new commits only** — a fix is new code and gets the
-same checks 1-26. Report a row `Seguimiento de comentarios previos` in the validation table:
+same checks 1-28. Report a row `Seguimiento de comentarios previos` in the validation table:
 `N previos · X atendidos · Y parciales · Z sin atender · W justificados · R regresiones`.
 
 ### Verdict system (ternary)
@@ -4012,7 +4040,9 @@ Target path (in order of preference):
    a clickable `file://<abs-path>` markdown link, so the user can open it in one click even when
    the command failed. Never leave only the bare path.
 5. **The chat response is the report itself**: the state and the text to send, with the same words as
-   the file, then the open command and one line with the path of the technical evidence. Do not summarize the
+   the file, then the open command, one line with the path of the technical evidence and **one line with what was hunted**:
+   `Busqué errores en {N} funciones y {M} contratos externos: {K} reales, {J} sin confirmar.` That line is for the user and is
+   not part of the text to send. Do not summarize the
    findings, the checks or the reasoning; the user asks for them if they want them.
 
 **Never** write review files inside the reviewed repo, and never `git add`/commit
@@ -4096,7 +4126,8 @@ do not let the skill drift into folklore.
 
 ## Working if (how the user can tell the run went well)
 
-- The report says Aprobado, No aprobado or Comment, tags the PR author, and gives one text to send that always includes its go-bricks section and no technical explanation.
+- The report says Aprobado, No aprobado or Comment, tags the PR author, and gives one text to send with the errors of the code before the missing tests, and no technical explanation. go-bricks appears only when something must change.
+- The technical evidence has one bug-hunt row per changed function, and every external contract has its official source or is `NO VERIFICADO`.
 - The toolchain evidence (build, vet, test with coverage, lint) is in the technical evidence before any finding.
 - Every finding has `file:line`, the rule it breaks and a concrete replacement; BLOCKERs were verified.
 - `pr-fix`: the health check ran first, fixes went in a separate commit (no amend, no force-push),

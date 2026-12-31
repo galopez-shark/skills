@@ -146,7 +146,7 @@ with the user**. For each item, before asking, gather evidence:
    "Mode"), the Java source the Go code must mirror. In Migration mode **legacy parity beats
    aesthetics**: a behaviour that replicates the Java contract is documented and the comment is
    rejected with that evidence. In Build and Standard mode there is no parity exemption.
-3. Check the go-bricks rules in this skill (checks 1-26) — if the comment asks for something
+3. Check the go-bricks rules in this skill (checks 1-28) — if the comment asks for something
    the framework or these rules contradict, say which rule.
 
 Then ask, **one item at a time** (trivial nitpicks batched in one block), with a proposed
