@@ -191,7 +191,7 @@ call to avoid.
 | `plusMonths(1)`, `Calendar.add(MONTH, 1)` | Jan 31 | Feb 28 | Mar 3 with `AddDate(0, 1, 0)` | First day of the target month, then the smaller of the day and that month's last day |
 | `SimpleDateFormat.parse` (lenient) | `2026-02-30` | Mar 2 | error | Decide with the user: rejecting it is a deviation |
 | `LocalDate.parse` with `ofPattern("dd/MM/yyyy")` | `30/02/2026` | Feb 28 | error | The same decision |
-| `s.length()`, `s.substring(0, n)` | `Muñoz` | 5 characters | `len` is 6, and `s[:3]` cuts the `ñ` in half | `utf8.RuneCountInString(s)`, `string([]rune(s)[:n])` after checking the length. Java counts UTF-16 units, so an emoji is 2: if the field accepts them, count and cut over `utf16.Encode([]rune(s))` and return with `utf16.Decode` |
+| `s.length()`, `s.substring(0, n)` | `Muñoz` | 5 characters | `len` is 6, and `s[:3]` cuts the `ñ` in half | `utf8.RuneCountInString(s)`, `string([]rune(s)[:n])` after checking the length. Java counts UTF-16 units, so an emoji or any character above `U+FFFF` is 2: if the field accepts them, count and cut over `utf16.Encode([]rune(s))` and return with `utf16.Decode`. If the cut splits one of them, Java keeps the loose half and Go puts `U+FFFD`: decide with the user |
 
 **Money never goes through `float64`**, not even to round or compare it: `0.1 + 0.2` is not `0.3`.
 Keep it as text, `big.Rat` or integer minor units from the request to the database.
