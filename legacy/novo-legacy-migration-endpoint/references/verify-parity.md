@@ -68,6 +68,11 @@ Accept the endpoint by name, number, or Java method name.
    7. **Semántica del valor** — verifica la comparación real (`>`, `>=`, `<`, longitud, canónico),
       no solo que el check exista.
 
+   8. **Mismo código, distinto resultado** — redondeo de montos, sumar meses, fechas que no existen,
+      largo de un texto con `ñ` o tildes, y campos en `0` que `omitempty` borra. Compara cada uno con la
+      tabla "Same code, different result" de `novo-go-construction-rules` →
+      `references/implementation-rules.md`. Si Go usa la traducción directa → `⚠️`.
+
    Regla de oro: **ante la duda, es divergencia** — no declares paridad por inspección superficial.
 
 6. **Build the symmetry matrix** (one row per business case). The **`#` column is the stable case
