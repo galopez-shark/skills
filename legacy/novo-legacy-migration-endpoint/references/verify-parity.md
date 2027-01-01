@@ -69,9 +69,11 @@ Accept the endpoint by name, number, or Java method name.
       no solo que el check exista.
 
    8. **Mismo código, distinto resultado** — redondeo de montos, sumar meses, fechas que no existen,
-      largo de un texto con `ñ` o tildes, y campos en `0` que `omitempty` borra. Compara cada uno con la
-      tabla "Same code, different result" de `novo-go-construction-rules` →
-      `references/implementation-rules.md`. Si Go usa la traducción directa → `⚠️`.
+      largo de un texto con `ñ` o tildes, y campos en `0` que `omitempty` borra. Compara cada uno con las
+      tablas "Same code, different result" y "JSON Parity" (esta para los campos en `0`) de
+      `novo-go-construction-rules` → `references/implementation-rules.md`. Marca `⚠️` si un valor que el
+      endpoint puede recibir o devolver da otro resultado en Go. La traducción directa sola no basta:
+      sumar un mes al día 1 da lo mismo en los dos.
 
    Regla de oro: **ante la duda, es divergencia** — no declares paridad por inspección superficial.
 
