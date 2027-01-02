@@ -185,14 +185,14 @@ call to avoid.
 
 | Source does | Input | Java | Direct Go translation | Write instead |
 |---|---|---|---|---|
-| `BigDecimal.setScale(2, HALF_UP)` | `1.005` | `1.01` | `1.00` with `float64` and `%.2f` or `math.Round` | `r, ok := new(big.Rat).SetString(s)`, check `ok`, then `r.FloatString(2)` (rounds half away from zero, like `HALF_UP`). It returns text and leaves `r` unrounded: if the calculation goes on, load that text into a new `big.Rat`, or go on in integer cents |
+| `BigDecimal.setScale(2, HALF_UP)` | `1.005` | `1.01` | `1.00` with `float64` and `%.2f` or `math.Round` | `r, ok := new(big.Rat).SetString(s)`, check `ok`, then `r.FloatString(2)` (rounds half away from zero, like `HALF_UP`). It returns text and leaves `r` unrounded: if the calculation goes on, load that text into a new `big.Rat`, or go on in integer cents. `big.Rat` has no scale: round again wherever Java does (`1.01` between 2 with `HALF_UP` is `0.51` in Java, `0.505` in `big.Rat`) |
 | `HALF_EVEN`, or `DecimalFormat` without a rounding mode | `1.005` | `1.00` | `1.01` with `big.Rat` | Read the rounding mode in the source first, and replicate that one |
 | `a.compareTo(b) == 0` on amounts | `10.0` and `10.00` | equal | different, if compared as text | `Rat.Cmp`. Integer cents only if the source guarantees two decimals at most: `1.001` and `1.002` are different. `BigDecimal.equals` does say different |
 | `plusMonths(1)`, `Calendar.add(MONTH, 1)` | Jan 31 | Feb 28 | Mar 3 with `AddDate(0, 1, 0)` | First day of the target month, then the smaller of the day and that month's last day |
 | `SimpleDateFormat.parse` (lenient) | `2026-02-30` | Mar 2 | error | Decide with the user: rejecting it is a deviation |
 | `LocalDate.parse` with `ofPattern("dd/MM/yyyy")` | `30/02/2026` | Feb 28 | error | The same decision |
 | `s.length()`, `s.substring(0, n)` | `Muñoz` | 5 characters | `len` is 6, and `s[:3]` cuts the `ñ` in half | `utf8.RuneCountInString(s)`, `string([]rune(s)[:n])` after checking the length. Java counts UTF-16 units, so an emoji or any character above `U+FFFF` is 2: if the field accepts them, count and cut over `utf16.Encode([]rune(s))` and return with `utf16.Decode`. If the cut splits one of them, Java keeps the loose half and Go puts `U+FFFD`: decide with the user |
-| JSON read into a `Map` | a number of 16 digits or more: `9007199254740993` | `9007199254740993` | `9007199254740992` with `map[string]any`, which reads every number as `float64` | A struct with `int64` or `string`. If the shape is unknown, `json.Decoder` with `UseNumber()`, or `json.RawMessage` to pass it on untouched |
+| JSON read into a `Map` | a number of 16 digits or more: `9007199254740993` | `9007199254740993` | `9007199254740992` with `map[string]any`, which reads every number as `float64` | A struct with `int64` for whole numbers in its range, or `json.Number` (keeps the text, decimals included). A `string` field rejects a number without quotes. If the shape is unknown, `json.Decoder` with `UseNumber()`, or `json.RawMessage` to pass it on untouched |
 
 **Money never goes through `float64`**, not even to round or compare it: `0.1 + 0.2` is not `0.3`.
 Keep it as text, `big.Rat` or integer minor units from the request to the database.
