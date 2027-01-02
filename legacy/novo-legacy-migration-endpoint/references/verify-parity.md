@@ -69,8 +69,8 @@ Accept the endpoint by name, number, or Java method name.
       no solo que el check exista.
 
    8. **Mismo código, distinto resultado** — redondeo de montos, sumar meses, fechas que no existen,
-      largo de un texto con `ñ` o tildes, y campos en `0` que `omitempty` borra. Compara cada uno con las
-      tablas "Same code, different result" y "JSON Parity" (esta para los campos en `0`) de
+      largo de un texto con `ñ` o tildes, números largos leídos en `map[string]any`, y campos en `0`
+      que `omitempty` borra. Compara cada uno con las tablas "Same code, different result" y "JSON Parity" (esta para los campos en `0`) de
       `novo-go-construction-rules` → `references/implementation-rules.md`. Marca `⚠️` si un valor que el
       endpoint puede recibir o devolver da otro resultado en Go. La traducción directa sola no basta:
       sumar un mes al día 1 da lo mismo en los dos.
@@ -107,6 +107,21 @@ Accept the endpoint by name, number, or Java method name.
    tags), never from memory. Mark field-level diffs inline with a `← ...` note (e.g.
    `← Java interpola $monto$`, `← Go omite responseCard`, `← campo extra en Go`). Cover at minimum:
    the success response and one example per divergent business case.
+
+   **Real responses win over reading the code.** If the user, the ticket or the development plan has
+   the answers of both sides to the **same request**, compare those and say where they come from.
+   They prove only the cases they contain; the rest is still compared by reading the code:
+   - Compare HTTP status, `rc`, `msg`, which fields are present, their type and their value.
+   - Values that change on every call (trace id, current time, generated ids) are not compared, but
+     the field must be present on both sides with the same type and format.
+   - Key order and spaces are not a difference. `[]`, `null` and a missing field are three
+     different answers, and so are `10.0` and `10`.
+   - Never run a request that writes against both sides over the same data: it would be done twice.
+     Ask for answers taken in a test environment, each with its own data.
+   - Remove card numbers, tokens and personal data before pasting an answer.
+
+   Without real responses, say it in the verdict: `comparación por lectura de código, sin respuestas
+   reales`.
 9. **Classify each divergence:**
    - 🟢 **Mejora intencional** — Go corrige un bug de Java o mejora la estructura (anótalo, no es error)
    - 🔴 **Discrepancia de paridad** — Go diverge incorrectamente → marcar `⚠️ Discrepancia de paridad:`
